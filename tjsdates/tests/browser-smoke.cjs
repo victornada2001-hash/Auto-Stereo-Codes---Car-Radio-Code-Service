@@ -197,7 +197,6 @@ test('onboarding without FaceDetector submits a valid private photo for manual r
 test('real discovery reaction shows a reciprocal Match and issues one fixture RPC', async () => {
   await scenario({ signedIn: true, startWithoutMatch: true }, async page => {
     await page.locator('#currentCard').getByText(/Perfil de prueba/).first().waitFor();
-    if (process.env.QA_DEBUG) console.log(await page.locator('#page-discover .actions button').evaluateAll(bs=>bs.map(b=>[b.className,b.getAttribute('aria-label'),b.title,b.getBoundingClientRect().width])));
     await page.getByRole('button', { name: 'Me gusta', exact: true }).first().click();
     await page.locator('#modalBody').getByRole('heading', { name: /Hicieron Match/ }).waitFor();
     const [{ args }] = (await calls(page)).filter(x => x.name === 'create_like');
@@ -206,5 +205,23 @@ test('real discovery reaction shows a reciprocal Match and issues one fixture RP
     assert.equal((await calls(page)).filter(x => x.name === 'create_like').length, 1);
     await page.locator('#modalBody').getByRole('button', { name: /Enviar mensaje/ }).click();
     await page.locator('#matchesGrid button').filter({ hasText: 'Match de prueba' }).first().waitFor();
+  });
+});
+
+test('location update sends a fixture coordinate and refreshes discovery without displaying coordinates', async () => {
+  await scenario({ signedIn: true }, async (page, context) => {
+    await page.locator('#currentCard').getByText(/Perfil de prueba/).first().waitFor();
+    await context.grantPermissions(['geolocation'], { origin });
+    await context.setGeolocation({ latitude: 32.5187, longitude: -117.0104, accuracy: 100 });
+    const button = page.locator('button:visible').filter({ hasText: /(Actualizar|Guardar) ubicación/ }).first();
+    if (!(await button.isVisible())) await page.locator('.t92-user').click();
+    const initial = (await calls(page)).filter(x => x.name === 'get_discovery_candidates').length;
+    await button.click();
+    await page.locator('#toast').filter({ hasText: /Ubicación guardada/ }).waitFor();
+    await page.waitForFunction(count => window.__tjsFixture.calls.filter(x => x.name === 'get_discovery_candidates').length > count, initial);
+    const locations = (await calls(page)).filter(x => x.name === 'set_my_location');
+    assert.equal(locations.length, 1);
+    assert.deepEqual(locations[0].args, { lat: 32.5187, lon: -117.0104, p_city: 'Tijuana', p_zone: null });
+    assert.doesNotMatch(await page.locator('#app').innerText(), /32\.5187|117\.0104/);
   });
 });
