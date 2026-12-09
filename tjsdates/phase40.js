@@ -8,7 +8,7 @@ const tjsI18n={
     explore:'Explorar',plans:'Planes TJ & SD',double:'Double Date',photos:'Fotos',filters:'Filtros',profile:'Perfil',safety:'Seguridad',privacy:'Privacidad',support:'Soporte',premium:'Premium',admin:'Administración',logout:'Salir',
     forYou:'Para ti',localDiscovery:'Descubrimiento local',updateLocation:'📍 Actualizar ubicación',receivedInterest:'Interés recibido',likesYou:'Les gustas',activity:'Actividad',notifications:'Notificaciones',markRead:'Marcar todo leído',
     identity:'Tu identidad',accountPrivacy:'Cuenta y privacidad',supportTitle:'Soporte TJSDATES',securityCenter:'Centro de seguridad',moreOptions:'Más opciones',
-    heroBadge:'📍 Tijuana + San Diego · 18+',heroTitle:'Conoce personas cerca de ti.',heroText:'Una experiencia de citas local, segura y moderna. Descubre perfiles, haz match y conversa sin revelar tu ubicación exacta.',
+    heroBadge:'Tijuana ↔ San Diego · 18+',heroTitle:'Conoce personas',heroTitleAccent:'cerca de ti.',heroText:'Descubre gente de Tijuana y San Diego, haz match y conversa sin compartir tu ubicación exacta.',
     already:'Ya tengo cuenta',email:'Correo electrónico',password:'Contraseña',birth:'Fecha de nacimiento',enter:'Entrar',language:'Idioma'
   },
   en:{
@@ -16,7 +16,7 @@ const tjsI18n={
     explore:'Explore',plans:'TJ & SD Plans',double:'Double Date',photos:'Photos',filters:'Filters',profile:'Profile',safety:'Safety',privacy:'Privacy',support:'Support',premium:'Premium',admin:'Administration',logout:'Log out',
     forYou:'For you',localDiscovery:'Local discovery',updateLocation:'📍 Update location',receivedInterest:'Received interest',likesYou:'Likes you',activity:'Activity',notifications:'Notifications',markRead:'Mark all read',
     identity:'Your identity',accountPrivacy:'Account & privacy',supportTitle:'TJSDATES Support',securityCenter:'Safety center',moreOptions:'More options',
-    heroBadge:'📍 Tijuana + San Diego · 18+',heroTitle:'Meet people near you.',heroText:'A local, safe and modern dating experience. Discover profiles, match and chat without revealing your exact location.',
+    heroBadge:'Tijuana ↔ San Diego · 18+',heroTitle:'Meet people',heroTitleAccent:'near you.',heroText:'Discover people in Tijuana and San Diego, match and chat without sharing your exact location.',
     already:'I already have an account',email:'Email address',password:'Password',birth:'Date of birth',enter:'Log in',language:'Language'
   }
 };
@@ -31,11 +31,12 @@ function applyTjsLanguage(){
   localStorage.setItem('tjsdates_ui_language',tjsUiLanguage);
 
   setNodeText('#landing .hero .pill',tr('heroBadge'));
-  const hero=document.querySelector('#landing .hero h1');if(hero)hero.textContent=tr('heroTitle');
+  const hero=document.querySelector('#landing .hero h1');if(hero){const accent=document.createElement('span');accent.textContent=tr('heroTitleAccent');hero.replaceChildren(tr('heroTitle')+' ',accent);}
   setNodeText('#landing .hero p',tr('heroText'));
-  const landingBtns=document.querySelectorAll('#landing button');
-  if(landingBtns[0])landingBtns[0].textContent=tr('login');if(landingBtns[1])landingBtns[1].textContent=tr('signup');
-  if(landingBtns[2])landingBtns[2].textContent=tr('signup');if(landingBtns[3])landingBtns[3].textContent=tr('already');
+  setNodeText("#landing .top button[onclick*='login']",tr('login'));
+  setNodeText("#landing .top button[onclick*='signup']",tr('signup'));
+  setNodeText("#landing .hero button[onclick*='signup']",tr('signup'));
+  setNodeText("#landing .hero button[onclick*='login']",tr('already'));
 
   setNodeText('#auth .top button',tr('back'));
   setNodeText('#loginTab',tr('enter'));setNodeText('#signupTab',tr('signup'));

@@ -127,15 +127,6 @@
     });
     return result;
   };
-  // Replace preview snippets from the labelled source collage with clean cropped faces.
-  const previews=[...document.querySelectorAll('.t93-mini-portrait')];
-  const demos=window.TJSDATES_DEMO_PROFILES||[];
-  previews.forEach((el,i)=>{
-    el.style.backgroundImage='none';
-    singlePortrait(demos[[1,3,7,9][i]]?.syntheticSprite).then(photo=>{
-      if(photo){el.style.backgroundImage='url("'+photo+'")';el.style.backgroundSize='cover';el.style.backgroundPosition='center'}
-    });
-  });
   // If the deck already rendered before this script arrived, repaint it with clean photos.
   if(typeof session!=='undefined'&&session&&typeof candidates!=='undefined'&&candidates[candidateIndex]){
     renderDeck();

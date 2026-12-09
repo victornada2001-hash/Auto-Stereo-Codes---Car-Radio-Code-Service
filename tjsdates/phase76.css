@@ -182,10 +182,6 @@ body:before{
 
 /* Phase 79: mobile discovery uses a single compact menu, never an overlapping toolbar. */
 @media(max-width:860px){
-  #app .bottom{position:fixed!important;bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;left:auto!important;right:16px!important;width:auto!important;display:flex!important;grid-template-columns:none!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;z-index:45!important;overflow:visible!important;backdrop-filter:none!important}
-  #app .bottom>button{display:none!important}
-  #app .bottom>.tjs-mobile-more{display:flex!important;align-items:center;justify-content:center;gap:7px;min-width:92px;padding:12px 17px;background:#28172f!important;color:#fff!important;border:1px solid #ba648e!important;border-radius:28px!important;box-shadow:0 5px 24px #0008;font-size:14px!important}
-  #app .bottom>.tjs-mobile-more[aria-expanded=true]{background:#713260!important}
   #app .content{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))!important}
   #page-discover .discoverWrap{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important}
   #page-discover .deck{height:clamp(330px,57dvh,620px)!important;min-height:300px!important}
@@ -198,11 +194,6 @@ body:before{
   #page-discover .actions .round.like{color:#ff4669!important}
   #page-discover .actions .round:first-child{color:white!important}
   #page-discover .actions .round.tjs-tap{animation:tjs-heartpop .35s ease}
-  .tjs-mobile-menu-backdrop{position:fixed;inset:0;background:#080410ab;z-index:48;backdrop-filter:blur(5px)}
-  .tjs-mobile-menu{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px));max-height:min(68dvh,600px);overflow:auto;z-index:49;background:#21142f;border:1px solid #714363;border-radius:22px;box-shadow:0 18px 70px #000b;padding:16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-  .tjs-mobile-menu button{min-height:48px;border:1px solid #553755;border-radius:13px;background:#311d3e;color:white;font-weight:700;text-align:left;padding:10px;cursor:pointer}
-  .tjs-mobile-menu button:active{transform:scale(.97)}
-  .tjs-mobile-menu .tjs-menu-title{grid-column:1/-1;font-weight:800;font-size:18px;padding:5px 0}
 }
 @keyframes tjs-heartpop{0%{transform:scale(1)}45%{transform:scale(1.14)}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){#page-discover .actions .round.tjs-tap{animation:none!important}}
@@ -245,11 +236,6 @@ body:before{
 
 /* Phase 82: tidy photo grid controls */
 #photoGrid .photo{position:relative;touch-action:pan-y}
-#photoGrid .photo .tools{display:none!important}
-#photoGrid .tjs-photo-dots{position:absolute;top:9px;right:9px;z-index:8;background:#1d1524df;color:#fff;font-size:26px;line-height:1;border:1px solid #ffffff55;border-radius:50%;height:35px;width:35px;cursor:pointer}
-#photoGrid .tjs-photo-options{position:absolute;top:47px;right:8px;z-index:10;background:#24182f;border:1px solid #70516f;border-radius:12px;box-shadow:0 10px 30px #000a;min-width:165px;overflow:hidden}
-#photoGrid .tjs-photo-options button{display:block;width:100%;padding:13px;text-align:left;background:transparent;color:white;border:0}
-#photoGrid .tjs-photo-options button+button{border-top:1px solid #51435a;color:#ff9daa}
 #photoGrid .photo[draggable=true]{cursor:grab}
 #photoGrid .photo[draggable=true]:active{cursor:grabbing}
 
@@ -261,8 +247,6 @@ body:before{
 #photoGrid .photo{overflow:visible!important}
 #photoGrid .photo .moderationtag,#photoGrid .photo .primarytag{position:absolute!important;left:8px!important;right:auto!important;top:8px!important;max-width:calc(100% - 62px)!important;font-size:11px!important;z-index:7!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #photoGrid .photo .primarytag{top:36px!important}
-#photoGrid .tjs-photo-dots{right:8px!important;left:auto!important;top:8px!important;z-index:12!important}
-#photoGrid .tjs-photo-options{z-index:20!important}
 
 /* Phase 87: private identity confirmation */
 #tjsIdentityCard{margin-top:16px}

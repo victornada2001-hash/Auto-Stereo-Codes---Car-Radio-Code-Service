@@ -1,4 +1,4 @@
-// Phase 45: keep Premium honest until final pricing + Stripe checkout are connected.
+// Phase 45: keep Premium honest until final pricing + checkout are connected.
 
 const premiumFeatureCopy={
   es:{
@@ -42,8 +42,8 @@ loadPremium=async function(){
   if(extra){
     const p=extra.querySelector('.note');
     if(p)p.textContent=lang==='en'
-      ?'Boosts, highlighted Likes and paid plans will only be enabled after final pricing is approved and Stripe confirms payments on the server.'
-      :'Boosts, Likes destacados y planes de pago se habilitarán únicamente cuando definamos los precios finales y Stripe confirme los pagos en el servidor.';
+      ?'Purchases are not available yet. You will not be charged.'
+      :'Las compras todavía no están habilitadas. No se realizará ningún cargo.';
   }
 };
 
