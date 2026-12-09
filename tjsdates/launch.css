@@ -1,0 +1,45 @@
+/* Product entry, form states and keyboard affordances. */
+#landing.wrap,#auth.wrap{max-width:1220px;padding-inline:clamp(16px,5vw,64px)}
+#landing .top,#auth .top{padding-block:12px;border-bottom:1px solid #392a48;min-height:72px}
+#landing .brand{display:inline-flex;gap:0;letter-spacing:-.05em;white-space:nowrap}
+#landing .brand .logo{margin-inline-end:10px;background:#e490bb;color:#211329;box-shadow:none}
+#landing .brand>span{color:#f8acd3}
+#landing .hero{grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);gap:clamp(24px,5vw,70px);min-height:min(690px,80svh);padding-block:clamp(36px,8vw,92px)}
+#landing .pill{background:#2c203c;border-color:#544065;line-height:1.45}
+#landing .hero h1{max-width:15ch;font-size:clamp(42px,6vw,76px);line-height:1.02;text-wrap:balance;letter-spacing:-.06em;margin:18px 0}
+#landing .hero h1 span{background:none;color:#f8acd3}
+#landing .hero p{color:#dfd0e9;margin:0 0 16px;max-width:43ch;font-size:clamp(16px,1.65vw,19px)}
+#landing .p76-love-banner{justify-content:flex-start;flex-wrap:wrap;gap:6px 10px;font-size:clamp(13px,1.5vw,16px);margin:0 0 24px;letter-spacing:0}
+#landing .launch-map{position:relative;display:block;aspect-ratio:560/520;overflow:hidden;border:1px solid #5c446e;border-radius:28px;box-shadow:0 24px 70px #08050b95;background:#1b1428}
+#landing .launch-map img{display:block;width:100%;height:100%;object-fit:cover}
+.launch-pin{position:absolute;display:flex;align-items:center;gap:7px;border-radius:8px;padding:7px 10px;background:#170f23;color:#fff2fa;border:1px solid #765988;font-weight:700;font-size:clamp(11px,1.3vw,14px);transform:translate(-50%,-100%);white-space:nowrap}
+.launch-pin b{border-radius:50%;width:7px;height:7px;background:#f9a9d0}
+.launch-pin-north{left:40.9%;top:28.4%}.launch-pin-south{left:64.5%;top:60.4%}.launch-pin-south b{background:#cbb3fc}
+#landing .btn.primary,#auth .btn.primary{background:#eda6ce;color:#211329;box-shadow:none}
+#landing .btn,#auth .btn,#startupRetry{min-height:44px}
+#auth .auth{margin-block:clamp(24px,6vw,64px);padding:clamp(16px,4vw,34px);border-color:#59446b}
+#auth .field input:not([type=checkbox]){font-size:16px;min-height:46px}
+#landing button:focus-visible,#auth :is(button,input,a):focus-visible,#app :is(button,input,select,textarea,a):focus-visible,#modal :is(button,input,a):focus-visible,#startupRetry:focus-visible{outline:3px solid #f5c8fd!important;outline-offset:3px}
+#startupRetry{margin-top:16px}.launch-stopped{animation:none!important}
+#discoverStatus,#photoStatus,#profileStatus,#obStatus{min-height:1.5em}
+@media(max-width:760px){
+  #landing .hero{grid-template-columns:1fr;min-height:0;padding-block:38px 28px}
+  #landing .launch-map{max-width:480px;width:100%;margin-inline:auto}
+}
+@media(max-width:480px){
+  #landing .top{gap:8px}#landing .top .btn.primary{display:none}
+  #landing .brand{font-size:20px}#landing .brand .logo{width:32px;height:32px}
+  #landing .hero .btn{flex:1;padding-inline:8px}
+}
+
+@media(max-width:860px){
+  #app nav.bottom{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:45;padding:5px;gap:3px}
+  #app nav.bottom button{min-height:44px;line-height:1.2;color:#e0cfea}
+  #app nav.bottom button.active{background:#402747;color:#fff4fa}
+  #app nav.bottom [data-page="profile"],#app nav.bottom [data-page="more"]{display:none}
+  #app.t92-app #page-discover .actions{gap:clamp(4px,1.4vw,10px)!important}
+}
+
+#photoGrid .photo .tools{flex-wrap:wrap;gap:4px}
+#photoGrid .photo .tools button{min-width:36px;min-height:40px;background:#170e25}
+#photoGrid .photo .tools button:disabled{opacity:.55;cursor:default}

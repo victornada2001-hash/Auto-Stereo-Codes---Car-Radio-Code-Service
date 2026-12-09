@@ -78,5 +78,5 @@ setTimeout(applyCoreBilingual42,180);
 window.addEventListener('pageshow',()=>setTimeout(applyCoreBilingual42,80));
 
 if(!document.querySelector('script[data-tjs-phase43]')){
-  const s=document.createElement('script');s.src='phase43.js?v=1';s.defer=true;s.dataset.tjsPhase43='1';document.body.appendChild(s);
+  const s=document.createElement('script');s.src='phase43.js?v=2';s.defer=true;s.dataset.tjsPhase43='1';document.body.appendChild(s);
 }

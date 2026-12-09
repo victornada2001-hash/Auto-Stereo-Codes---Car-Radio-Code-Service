@@ -7,7 +7,7 @@
   function t76(es,en){return typeof tjsUiLanguage!=='undefined'&&tjsUiLanguage==='en'?en:es}
 
   function p76Banner(){
-    const hero=document.querySelector('#landing .hero > div');
+    const hero=document.querySelector('#landing .hero .launch-copy');
     if(!hero||hero.querySelector('.p76-love-banner'))return;
     const b=document.createElement('div');
     b.className='p76-love-banner p76-enter';
@@ -78,50 +78,6 @@
 })();
 
 
-/* Phase 77: pricing by apparent country / VPN exit IP, with a live USD/MXN rate. */
-(function(){
-let country='MX',mxnRate=null,rateUpdated=false;
-const rates=async()=>{
- try{
-  const [loc,fx]=await Promise.all([
-   fetch('https://ipwho.is/',{cache:'no-store'}).then(r=>r.json()),
-   fetch('https://api.frankfurter.dev/v1/latest?base=USD&symbols=MXN',{cache:'no-store'}).then(r=>r.json())
-  ]);
-  if(loc&&loc.success&&loc.country_code)country=loc.country_code.toUpperCase();
-  if(fx&&Number(fx.rates?.MXN)>0){mxnRate=Number(fx.rates.MXN);rateUpdated=true;}
- }catch(e){console.warn('Country or FX unavailable',e);}
- refreshPrices();
-};
-function refreshPrices(){
- const grid=document.getElementById('plansGrid');if(!grid)return;
- const cards=[...grid.querySelectorAll('.plancard')];
- cards.forEach((card,i)=>{
-  const plan=String(card.querySelector('.pill')?.textContent||'').toLowerCase();
-  const amount=plan.includes('platinum')?18:plan.includes('gold')?15:plan.includes('plus')?13:0;
-  const price=card.querySelector('.price');if(!price)return;
-  const usd=country==='US';
-  const label=amount===0?(usd?'Free':'Gratis'):usd?'US$'+amount.toFixed(2):(mxnRate?'$'+(amount*mxnRate).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2})+' MXN':'US$'+amount.toFixed(2));
-  price.innerHTML=label+' <span>/mes</span>';
-  if(!usd&&!mxnRate&&amount)price.title='No se pudo consultar el tipo de cambio; precio base en USD';
-  if(!usd&&mxnRate&&amount)price.title='Conversión orientativa: 1 USD = '+mxnRate.toFixed(4)+' MXN. Cobro final confirmado al pagar.';
- });
-}
-const obs=new MutationObserver(()=>refreshPrices());
-function attach(){
- const el=document.getElementById('plansGrid');
- if(!el||el.dataset.phase77)return;
- el.dataset.phase77='1';
- let pending=false;
- const m=new MutationObserver(()=>{if(pending)return;pending=true;queueMicrotask(()=>{pending=false;refreshPrices()})});
- m.observe(el,{childList:true,subtree:false});
- refreshPrices();
-}
-document.addEventListener('DOMContentLoaded',attach);
-if(document.readyState!=='loading')attach();
-rates();
-})();
-
-
 /* Phase 78: ensure landing signup and login CTAs always have distinct labels. */
 (function(){
   function fixLandingActions(){
@@ -149,35 +105,16 @@ rates();
    b.setAttribute('aria-label',opts[i][1]);
    if(!b.dataset.fx){b.dataset.fx='1';b.addEventListener('click',()=>{b.classList.remove('tjs-tap');void b.offsetWidth;b.classList.add('tjs-tap')});}
   });
-  const nav=document.querySelector('#app .bottom');
-  if(!nav||nav.querySelector('.tjs-mobile-more'))return;
-  const more=document.createElement('button');more.className='tjs-mobile-more';more.textContent='☰ Más';
-  more.setAttribute('aria-expanded','false');nav.appendChild(more);
-  function close(){document.querySelector('.tjs-mobile-menu')?.remove();document.querySelector('.tjs-mobile-menu-backdrop')?.remove();more.setAttribute('aria-expanded','false');}
-  more.addEventListener('click',()=>{
-   if(document.querySelector('.tjs-mobile-menu'))return close();
-   const shade=document.createElement('div');shade.className='tjs-mobile-menu-backdrop';shade.onclick=close;document.body.appendChild(shade);
-   const menu=document.createElement('div');menu.className='tjs-mobile-menu';menu.setAttribute('role','dialog');
-   const title=document.createElement('div');title.className='tjs-menu-title';title.textContent='TJSDATES';menu.appendChild(title);
-   const used=new Set();
-   document.querySelectorAll('#app aside [data-page]').forEach(link=>{
-    const page=link.dataset.page;if(!page||used.has(page))return;used.add(page);
-    const item=document.createElement('button');item.textContent=link.textContent.trim();item.onclick=()=>{close();link.click();};menu.appendChild(item);
-   });
-   document.body.appendChild(menu);more.setAttribute('aria-expanded','true');
-  });
-  window.addEventListener('resize',()=>{if(innerWidth>860)close()});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
  window.addEventListener('pageshow',init);
 })();
 
 
-/* Phase 80: add-on catalog, display-only until verified Stripe checkout exists. */
+/* Phase 80: display-only add-on catalog. */
 (function(){
- let country='MX',rate=null;
- const addons=[{title:'1 Boost',usd:5,detail:'30 minutos de visibilidad adicional'},{title:'2 Boosts',usd:7,detail:'60 minutos en total (2 × 30 minutos)'},{title:'1 Like destacado',usd:1,detail:'Un Like destacado por compra'}];
+ const addons=[{title:'Boost de 30 min',detail:'30 minutos de visibilidad adicional'},{title:'Boost de 60 min',detail:'60 minutos de visibilidad adicional'},{title:'1 Like destacado',detail:'Un Like destacado por compra'}];
  function mount(){
   const page=document.getElementById('page-premium');if(!page)return;
   const card=[...page.querySelectorAll('.card')].find(el=>el.querySelector('h3')?.textContent.trim()==='Compras adicionales');
@@ -186,33 +123,18 @@ rates();
   if(!grid){
    card.querySelector('p.note')?.remove();
    grid=document.createElement('div');grid.id='tjsAddonList';card.appendChild(grid);
-   const note=document.createElement('p');note.id='tjsAddonNote';note.textContent='Los pagos estarán disponibles al conectar y verificar Stripe. No se cobran ni se activan beneficios todavía.';card.appendChild(note);
+   const note=document.createElement('p');note.id='tjsAddonNote';note.textContent='Las compras todavía no están habilitadas. No se realizará ningún cargo.';card.appendChild(note);
   }
-  const fmt=usd=>country==='US'?'US$'+usd.toFixed(2):rate?'$'+(usd*rate).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2})+' MXN':'US$'+usd.toFixed(2);
   grid.innerHTML='';
   addons.forEach(item=>{
    const el=document.createElement('article');el.className='tjs-addon';
    const title=document.createElement('h4');title.textContent=item.title;
-   const price=document.createElement('div');price.className='tjs-addon-price';price.textContent=fmt(item.usd);
    const detail=document.createElement('p');detail.textContent=item.detail;
    const button=document.createElement('button');button.className='btn ghost';button.type='button';button.disabled=true;button.textContent='Compra próximamente';
-   el.append(title,price,detail,button);grid.appendChild(el);
+   el.append(title,detail,button);grid.appendChild(el);
   });
-  const note=document.getElementById('tjsAddonNote');if(note)note.title=rate?'1 USD = '+rate.toFixed(4)+' MXN · valor orientativo':'El precio base se muestra en USD cuando no hay cotización disponible';
- }
- async function getPricing(){
-  try{
-   const response=await fetch('https://ipwho.is/',{cache:'no-store'});const loc=await response.json();
-   if(loc.success&&loc.country_code)country=loc.country_code.toUpperCase();
-  }catch(e){console.warn('Add-on country lookup unavailable',e);}
-  try{
-   const response=await fetch('https://api.frankfurter.dev/v1/latest?base=USD&symbols=MXN',{cache:'no-store'});
-   const data=await response.json();if(Number(data.rates?.MXN)>0)rate=Number(data.rates.MXN);
-  }catch(e){console.warn('Add-on FX unavailable',e);}
-  mount();
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
- getPricing();
  window.addEventListener('pageshow',mount);
 })();
 
@@ -274,7 +196,7 @@ function enhanceDeck(){
  const actions=document.querySelector('#page-discover .actions');
  if(actions&&!actions.querySelector('.t93-action')&&!actions.querySelector('.tjs-direct-message')){
   const dm=document.createElement('button');dm.className='round tjs-direct-message';dm.type='button';dm.textContent='➤';dm.setAttribute('aria-label','Mensaje directo');
-  dm.onclick=()=>showModal('<h2>Mensaje directo</h2><p>US$5 por mensaje directo. Disponible próximamente al confirmar el pago seguro con Stripe.</p>');
+  dm.onclick=()=>showModal('<h2>Mensaje directo</h2><p>Por ahora, puedes enviar mensajes a tus matches. La compra de mensajes directos todavía no está disponible.</p>');
   actions.appendChild(dm);
  }
 }
@@ -293,110 +215,9 @@ function movePhotosIntoProfile(){
  };
  const photoNav=document.querySelector('#app aside [data-page="photos"]');if(photoNav)photoNav.style.display='none';
  const baseGo=go;go=function(page){if(page==='photos')page='profile';const r=baseGo(page);if(page==='profile')loadPhotos();return r;};
- let dragged=null;const grid=byId('photoGrid');
- if(grid){
-  grid.addEventListener('pointerdown',e=>{const cell=e.target.closest('.photo');if(!cell)return;dragged=cell;});
-  grid.addEventListener('pointerup',async e=>{const target=e.target.closest('.photo');if(!dragged||!target||target===dragged){dragged=null;return;}const all=[...grid.children];const from=all.indexOf(dragged),to=all.indexOf(target);dragged=null;if(from<0||to<0)return;await movePhoto((await sb.from('profile_photos').select('id').eq('user_id',session.user.id).order('position')).data?.[from]?.id,to>from?1:-1);});
- }
+
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',movePhotosIntoProfile);else movePhotosIntoProfile();
-})();
-
-
-/* Phase 82: photo management with accessible per-photo menu. */
-(function(){
- const find=id=>document.getElementById(id);
- let replaceId=null;
- function setup(){
-  const grid=find('photoGrid');if(!grid||grid.dataset.tjs82)return;grid.dataset.tjs82='1';
-  const picker=document.createElement('input');picker.type='file';picker.accept='image/jpeg,image/png,image/webp';picker.hidden=true;picker.id='tjsReplacePicker';
-  picker.onchange=async()=>{
-   const file=picker.files?.[0];picker.value='';if(!file||!replaceId||!session)return;
-   const id=replaceId;replaceId=null;
-   if(file.size>10*1024*1024)return toast('Máximo 10 MB');
-   try{
-    const blob=await compressImage(file),path=session.user.id+'/'+crypto.randomUUID()+'.webp';
-    const upload=await sb.storage.from('profile-photos').upload(path,blob,{contentType:'image/webp'});
-    if(upload.error)throw upload.error;
-    const {data:old,error:readError}=await sb.from('profile_photos').select('storage_path').eq('id',id).eq('user_id',session.user.id).single();
-    if(readError)throw readError;
-    const {error}=await sb.from('profile_photos').update({storage_path:path,moderation_status:'pending'}).eq('id',id).eq('user_id',session.user.id);
-    if(error)throw error;
-    if(old?.storage_path)await sb.storage.from('profile-photos').remove([old.storage_path]);
-    toast('Foto reemplazada. Pendiente de moderación.');await loadPhotos();
-   }catch(error){toast(error.message||'No se pudo reemplazar la foto');}
-  };
-  document.body.appendChild(picker);
-  const originalLoad=loadPhotos;
-  loadPhotos=async function(){
-   await originalLoad();
-   const photos=[...grid.querySelectorAll('.photo')];
-   const {data}=await sb.from('profile_photos').select('id,position').eq('user_id',session.user.id).order('position');
-   photos.forEach((cell,index)=>{
-    cell.dataset.photoId=data?.[index]?.id||'';
-    cell.draggable=true;
-    cell.querySelector('.tools')?.remove();
-    const button=document.createElement('button');button.className='tjs-photo-dots';button.type='button';button.textContent='⋯';button.setAttribute('aria-label','Opciones de foto');
-    button.onclick=e=>{
-     e.stopPropagation();document.querySelectorAll('.tjs-photo-options').forEach(x=>x.remove());
-     const menu=document.createElement('div');menu.className='tjs-photo-options';
-     const replace=document.createElement('button');replace.textContent='Reemplazar foto';replace.onclick=()=>{replaceId=cell.dataset.photoId;picker.click();menu.remove();};
-     const del=document.createElement('button');del.textContent='Eliminar foto';del.onclick=async()=>{menu.remove();if(!confirm('¿Eliminar esta foto?'))return;const {data:old}=await sb.from('profile_photos').select('storage_path').eq('id',cell.dataset.photoId).single();await deletePhoto(cell.dataset.photoId,old?.storage_path||'');};
-     menu.append(replace,del);cell.appendChild(menu);
-    };
-    cell.appendChild(button);
-   });
-  };
-  let source=null;
-  grid.addEventListener('dragstart',e=>{source=e.target.closest('.photo');if(e.dataTransfer)e.dataTransfer.effectAllowed='move';});
-  grid.addEventListener('dragover',e=>{if(e.target.closest('.photo'))e.preventDefault();});
-  grid.addEventListener('drop',async e=>{
-   e.preventDefault();const target=e.target.closest('.photo');if(!target||!source||target===source)return;
-   const ordered=[...grid.querySelectorAll('.photo')],from=ordered.indexOf(source),to=ordered.indexOf(target);
-   ordered.splice(from,1);ordered.splice(to,0,source);
-   const ids=ordered.map(x=>x.dataset.photoId).filter(Boolean);
-   const {error}=await sb.rpc('reorder_my_profile_photos',{ids});
-   if(error)toast('No se pudo reordenar: '+error.message);else toast('Orden actualizado');
-   await loadPhotos();source=null;
-  });
-  grid.addEventListener('dragend',()=>{source=null;});
-  loadPhotos();
- }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
-})();
-
-
-/* Touch long-press reorder for mobile photo grids. */
-(function(){
- function ready(){
- const grid=document.getElementById('photoGrid');if(!grid||grid.dataset.tjsTouch)return;grid.dataset.tjsTouch='1';
- let timer=null,active=null,dragging=false,px=0,py=0;
- grid.addEventListener('pointerdown',e=>{
-  if(e.target.closest('button')||e.pointerType==='mouse')return;
-  active=e.target.closest('.photo');if(!active)return;
-  px=e.clientX;py=e.clientY;dragging=false;
-  timer=setTimeout(()=>{if(active){dragging=true;active.style.outline='3px solid #fb6aa8';navigator.vibrate?.(25);}},430);
- });
- grid.addEventListener('pointermove',e=>{
-  if(!active)return;
-  if(!dragging&&Math.hypot(e.clientX-px,e.clientY-py)>12){clearTimeout(timer);active=null;}
-  if(dragging){e.preventDefault();}
- },{passive:false});
- async function finish(e){
-  clearTimeout(timer);if(!active)return;
-  const start=active;active=null;start.style.outline='';
-  if(!dragging)return;dragging=false;
-  const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.photo');
-  if(!target||target===start||!grid.contains(target))return;
-  const order=[...grid.querySelectorAll('.photo')],from=order.indexOf(start),to=order.indexOf(target);
-  order.splice(from,1);order.splice(to,0,start);
-  const {error}=await sb.rpc('reorder_my_profile_photos',{ids:order.map(c=>c.dataset.photoId)});
-  if(error)toast(error.message);else toast('Orden de fotos actualizado');
-  await loadPhotos();
- }
- grid.addEventListener('pointerup',finish);grid.addEventListener('pointercancel',()=>{clearTimeout(timer);if(active)active.style.outline='';active=null;dragging=false;});
- }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready);else ready();
 })();
 
 
@@ -471,7 +292,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 /* Phase 84: minimum single-face photo at onboarding. */
 (function(){
- let validatedFile=null,hasUploaded=false;
+ let validatedFile=null,validating=false,saving=false,validationId=0;
  const input=()=>document.getElementById('tjsFaceInput');
  const status=msg=>{const el=document.getElementById('tjsFaceStatus');if(el)el.textContent=msg;};
  async function detectFace(file){
@@ -479,19 +300,31 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   try{
    const image=new Image();image.src=url;await image.decode();
    if(image.naturalWidth<300||image.naturalHeight<300)throw Error('Usa una fotografía más clara (mínimo 300 × 300 píxeles).');
-   if(typeof FaceDetector==='undefined')throw Error('Este navegador no admite detección facial. Prueba Chrome en Android o una versión compatible para continuar.');
-   const detector=new FaceDetector({fastMode:false,maxDetectedFaces:3});
-   const faces=await detector.detect(image);
+   // Safari and some WebViews do not expose automatic face detection. The photo remains private and pending moderation.
+   if(typeof FaceDetector==='undefined')return false;
+   let faces;
+   try{faces=await new FaceDetector({fastMode:false,maxDetectedFaces:3}).detect(image)}catch(e){
+    if(e?.name==='NotSupportedError'||e?.name==='SecurityError')return false;
+    throw e;
+   }
    if(faces.length!==1)throw Error(faces.length?'Debe aparecer una sola cara.':'No se detectó una cara. Sube una foto frontal y bien iluminada.');
    return true;
   }finally{URL.revokeObjectURL(url);}
  }
  async function validate(file){
-  validatedFile=null;hasUploaded=false;
-  if(!file)return;
-  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>10*1024*1024){status('Usa JPG, PNG o WebP de máximo 10 MB.');return;}
-  status('Comprobando que aparece una cara…');
-  try{await detectFace(file);validatedFile=file;status('✓ Rostro detectado. Puedes completar el registro.');}catch(e){status(e.message);}
+  const attempt=++validationId;
+  validatedFile=null;validating=false;
+  if(!file)return status('');
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>10*1024*1024)return status('Usa JPG, PNG o WebP de máximo 10 MB.');
+  validating=true;
+  status('Comprobando la foto…');
+  try{
+   const face=await detectFace(file);
+   if(attempt!==validationId)return;
+   validatedFile=file;
+   status(face?'Rostro detectado. La foto pasará a revisión.':'Foto lista para revisión manual. Verifica que se vea claramente tu rostro.');
+  }catch(e){if(attempt===validationId)status(e.message||'No se pudo abrir la foto.');}
+  finally{if(attempt===validationId)validating=false;}
  }
  function ready(){
   const control=input();if(!control||control.dataset.tjs84)return;control.dataset.tjs84='1';
@@ -499,23 +332,45 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  }
  const originalFinish=finishOnboarding;
  finishOnboarding=async function(){
-  if(!session?.user?.id)return status('Inicia sesión para subir tu fotografía.');
-  const {data:existing,error:lookupError}=await sb.from('profile_photos').select('id').eq('user_id',session.user.id).limit(1);
-  if(lookupError)return status(lookupError.message);
-  if(!existing?.length&&!validatedFile){status('Primero sube una foto en la que aparezca claramente tu rostro.');return;}
-  if(!existing?.length&&validatedFile&&!hasUploaded){
-   status('Subiendo foto para moderación…');
-   try{
-    const blob=await compressImage(validatedFile),path=session.user.id+'/'+crypto.randomUUID()+'.webp';
-    const uploaded=await sb.storage.from('profile-photos').upload(path,blob,{contentType:'image/webp',upsert:false});
+  const uid=session?.user?.id;
+  if(!uid)return status('Inicia sesión para subir tu fotografía.');
+  if(saving)return;
+  if(validating)return status('Espera a que termine la comprobación de la foto.');
+  if($('obName').value.trim().length<2||!document.querySelector('#obGenders .chip.on'))return originalFinish.apply(this,arguments);
+  const file=validatedFile;
+  saving=true;
+  const control=input(),button=$('onboardingContinue');
+  if(control)control.disabled=true;
+  if(button)button.disabled=true;
+  try{
+   const {data:existing,error:lookupError}=await sb.from('profile_photos').select('id').eq('user_id',uid).limit(1);
+   if(lookupError)throw lookupError;
+   if(session?.user?.id!==uid)return;
+   if(!existing?.length){
+    if(!file)return status('Primero sube una foto en la que aparezca claramente tu rostro.');
+    status('Subiendo foto para moderación…');
+    const blob=await compressImage(file);
+    if(session?.user?.id!==uid)return;
+    const types={'image/webp':'webp','image/jpeg':'jpg','image/png':'png'};
+    if(!types[blob.type])throw Error('Formato de imagen no compatible.');
+    const path=uid+'/'+crypto.randomUUID()+'.'+types[blob.type];
+    const bucket=sb.storage.from('profile-photos');
+    const uploaded=await bucket.upload(path,blob,{contentType:blob.type,upsert:false});
     if(uploaded.error)throw uploaded.error;
-    const inserted=await sb.from('profile_photos').insert({user_id:session.user.id,storage_path:path,position:0,is_primary:true,moderation_status:'pending'});
-    if(inserted.error)throw inserted.error;
-    hasUploaded=true;status('✓ Foto recibida y pendiente de revisión.');
-   }catch(e){status('No se pudo guardar la foto: '+e.message);return;}
-  }
-  return originalFinish.apply(this,arguments);
+    const inserted=await sb.rpc('register_my_profile_photo',{p_storage_path:path});
+    if(inserted.error){
+     // Delete only after a definite rejection; a transport failure could be an acknowledged upload on retry.
+     if(inserted.error.code&&inserted.error.code!=='PGRST000')await bucket.remove([path]).catch(()=>{});
+     throw inserted.error;
+    }
+    status('Foto recibida y pendiente de revisión.');
+   }
+   if(session?.user?.id===uid)await originalFinish.apply(this,arguments);
+  }catch(e){status('No se pudo guardar la foto. Revisa tu conexión e inténtalo de nuevo.');}
+  finally{saving=false;if(control)control.disabled=false;if(button)button.disabled=false;}
  };
+ // Own the outer lock; the captured implementation may already use the phase-47 lock.
+ finishOnboarding.__tjs47Wrapped=true;
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready);else ready();
 })();
 
@@ -677,11 +532,11 @@ const previousGo=go;go=function(page){const result=previousGo.apply(this,argumen
     first.onload=()=>{
       if(document.querySelector('script[data-t93]'))return;
       const final=document.createElement('script');
-      final.src='/design-v93.js?release=95';
+      final.src='/design-v93.js?release=99';
       final.dataset.t93='1';
       final.onload=()=>{
         const clean=document.createElement('script');
-        clean.src='/design-v94.js?release=97';
+        clean.src='/design-v94.js?release=99';
         clean.dataset.t94='1';
         clean.onload=()=>{const s=document.createElement('script');s.src='/autosave-v95.js?release=95';s.dataset.t95='1';document.body.appendChild(s)};
         clean.onerror=()=>{document.getElementById('app')?.classList.add('t94-ready');console.error('TJSDATES clean-photo update failed to load')};

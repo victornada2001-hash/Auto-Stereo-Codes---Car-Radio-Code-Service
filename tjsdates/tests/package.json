@@ -1,0 +1,7 @@
+{
+  "name": "tjsdates-browser-checks",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": { "check": "node --test browser-smoke.cjs" },
+  "devDependencies": { "playwright": "1.58.2" }
+}

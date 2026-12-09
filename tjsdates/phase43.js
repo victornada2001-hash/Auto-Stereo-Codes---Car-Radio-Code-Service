@@ -45,7 +45,20 @@ function applySecondaryBilingual43(){
 
   const side=document.querySelector('aside.side');if(side){side.setAttribute('role','navigation');side.setAttribute('aria-label',tr43('mainNav'));}
   const bottom=document.querySelector('nav.bottom');if(bottom){bottom.setAttribute('aria-label',tr43('mobileNav'));bottom.querySelectorAll('button').forEach(b=>b.setAttribute('aria-label',b.textContent.replace(/\s+/g,' ').trim()));}
-  document.querySelectorAll('button.round').forEach(b=>{if(b.classList.contains('pass'))b.setAttribute('aria-label',tjsUiLanguage==='en'?'Pass profile':'Descartar perfil');else if(b.classList.contains('like'))b.setAttribute('aria-label',tjsUiLanguage==='en'?'Like profile':'Me gusta');else if(b.classList.contains('star'))b.setAttribute('aria-label',tjsUiLanguage==='en'?'Highlighted like':'Like destacado');else b.setAttribute('aria-label',tjsUiLanguage==='en'?'Undo last action':'Deshacer última acción');});
+  const reactions=[
+    ['.pass,.t93-pass','Descartar perfil','Pass profile'],
+    ['.like,.t93-like','Me gusta','Like profile'],
+    ['.star,.t93-star','Super Like','Super Like'],
+    ['.t93-undo,[onclick="undoLast()"]','Deshacer última acción','Undo last action'],
+    ['.t93-boost','Ver opciones de Boost','View Boost options'],
+    ['.t93-voice','Ir a mensajes','Open messages']
+  ];
+  document.querySelectorAll('#page-discover button.round').forEach(b=>{
+    const choice=reactions.find(([selector])=>b.matches(selector));
+    if(!choice)return;
+    const label=choice[tjsUiLanguage==='en'?2:1];
+    b.setAttribute('aria-label',label);b.title=label;
+  });
 }
 
 const p43Apply=typeof applyTjsLanguage==='function'?applyTjsLanguage:null;

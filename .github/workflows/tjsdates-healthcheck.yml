@@ -5,25 +5,35 @@ on:
     paths:
       - 'tjsdates/**'
       - '.github/workflows/tjsdates-healthcheck.yml'
+  pull_request:
+    paths:
+      - 'tjsdates/**'
+      - '.github/workflows/tjsdates-healthcheck.yml'
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Check JavaScript syntax for every phase
-        run: |
-          set -e
-          node --check tjsdates/app.js
-          node --check tjsdates/enhancements.js
-          node --check tjsdates/sw.js
-          for f in tjsdates/phase*.js; do
-            echo "Checking $f"
-            node --check "$f"
-          done
+          cache: npm
+          cache-dependency-path: tjsdates/tests/package-lock.json
+      - name: Check JavaScript syntax
+        run: find tjsdates -maxdepth 1 -name '*.js' -print0 | xargs -0 -n1 node --check
       - name: Validate phase reachability, PWA cache, and config JSON
         run: node tjsdates/tests/healthcheck.mjs
+      - name: Install browser-test dependencies
+        working-directory: tjsdates/tests
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium --only-shell
+      - name: Verify browser flows without production services
+        working-directory: tjsdates/tests
+        run: npm run check
