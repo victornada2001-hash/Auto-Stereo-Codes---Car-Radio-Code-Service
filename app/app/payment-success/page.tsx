@@ -1,18 +1,14 @@
-"use client";
+import { verifyPaymentReceipt } from "@/lib/payment-session";
 
-import { useEffect, useState } from "react";
+type Params = Record<string, string | string[] | undefined>;
 
-export default function PaymentSuccessPage() {
-  const [reference, setReference] = useState("");
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    setReference(params.get("reference") || "");
-    setError(params.get("error") || "");
-  }, []);
-
-  const paid = Boolean(reference);
+export default async function PaymentSuccessPage({ searchParams }: { searchParams: Promise<Params> }) {
+  const params = await searchParams;
+  const reference = typeof params.reference === "string" ? params.reference : "";
+  const proof = typeof params.proof === "string" ? params.proof : "";
+  const test = params.test === "1";
+  const paid = verifyPaymentReceipt(reference, proof, test);
+  const error = params.error;
   const saveProblem = error === "save";
 
   return (
@@ -23,13 +19,15 @@ export default function PaymentSuccessPage() {
         </div>
 
         <h1 className="mt-6 text-3xl font-black md:text-4xl">
-          {paid ? "Payment received / Pago recibido" : "Payment not confirmed / Pago no confirmado"}
+          {paid ? (test ? "Test payment / Pago de prueba" : "Payment received / Pago recibido") : "Payment not confirmed / Pago no confirmado"}
         </h1>
 
         {paid && (
           <>
             <p className="mt-5 text-slate-300">
-              PayPal confirmed your payment and your request was created successfully. / PayPal confirmó tu pago y tu solicitud se creó correctamente.
+              {test
+                ? "This is a test order. No real payment was made. / Es una solicitud de prueba. No se hizo un cobro real."
+                : "PayPal confirmed your payment and your request was created successfully. / PayPal confirmó tu pago y tu solicitud se creó correctamente."}
             </p>
             <div className="mt-6 rounded-2xl border border-blue-400/30 bg-blue-500/10 p-5">
               <div className="text-sm uppercase tracking-widest text-blue-300">Reference / Folio</div>

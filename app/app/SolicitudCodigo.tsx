@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
+import PayPalCardTest, { type CardSession } from "./PayPalCardTest";
 import type { Language } from "./languages";
 import { LanguagePicker, useSiteLanguage } from "./use-site-language";
 
@@ -29,19 +30,45 @@ const COPY:Record<Language,FormCopy>={
   it:{back:"Torna alla home",label:"Richiesta codice",title:"Richiedi il codice Honda o Acura",intro:"Inserisci i dati della radio. Il VIN è facoltativo.",brand:"Marca",year:"Anno",selectYear:"Seleziona anno",model:"Modello",selectModel:"Seleziona modello",serial:"Numero di serie dello stereo",vin:"VIN del veicolo",optional:"facoltativo",vinPlaceholder:"17 caratteri, se disponibile",contactTitle:"Contatto: ne basta uno",contactBody:"Puoi lasciare WhatsApp/telefono oppure e-mail. Non servono entrambi.",phone:"WhatsApp / telefono",countryCode:"Prefisso paese",email:"E-mail",product:"Codice radio Honda / Acura",oneTime:"Pagamento unico per richiesta",pay:"Continua al pagamento",preparing:"Preparazione PayPal…",paypalNote:"PayPal si apre in un’altra scheda così AutoStereoCodes resta aperto.",needData:"Compila marca, anno, modello e numero di serie.",needContact:"Lascia almeno WhatsApp/telefono oppure e-mail.",opening:"Preparazione del pagamento. PayPal si aprirà in un’altra scheda.",paypalOpen:"PayPal è aperto in un’altra scheda. Questa richiesta rimane qui.",blocked:"Il browser ha bloccato la nuova scheda. Apertura di PayPal qui…",connection:"Impossibile collegarsi al sistema di pagamento. Riprova.",errors:{INVALID_EMAIL:"Inserisci un’e-mail valida oppure usa WhatsApp.",EMAIL_UNDELIVERABLE:"Non è stato possibile verificare l’e-mail. Controllala oppure usa WhatsApp.",INVALID_CONTACT:"Inserisci WhatsApp/telefono oppure e-mail.",INVALID_INPUT:"Controlla i dati e riprova.",UNSUPPORTED_BRAND:"Questo servizio accetta solo Honda e Acura.",NOT_CONFIGURED:"Il pagamento non è ancora disponibile. Riprova più tardi."}},
 };
 
-export default function SolicitudCodigo(){
+export default function SolicitudCodigo({cardTestEnabled=false}:{cardTestEnabled?:boolean}){
   const {language,setLanguage,href}=useSiteLanguage();
   const copy=COPY[language];
   const [brand,setBrand]=useState<"Honda"|"Acura">("Honda");
   const [model,setModel]=useState("");
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
+  const [method,setMethod]=useState<"wallet"|"card">(cardTestEnabled?"card":"wallet");
+  const [cardSession,setCardSession]=useState<CardSession|null>(null);
+  const [pendingOrder,setPendingOrder]=useState("");
+  const inFlight=useRef(false);
+  const spanish=language==="es";
+  const paymentStatus=spanish?"No se pudo confirmar el pago. Verifica el mismo pedido; no vuelvas a pagar.":"We could not confirm the payment. Check the same order; do not pay again.";
+
   const models=brand==="Honda"?HONDA_MODELS:ACURA_MODELS;
 
   function chooseBrand(next:"Honda"|"Acura"){setBrand(next);setModel("");}
 
+  async function confirmCard(orderId:string){
+    try {
+      const response=await fetch("/api/paypal/capture",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({orderId})});
+      const result=await response.json();
+      if(response.ok && typeof result.url==="string" && result.url.startsWith("/payment-success?")){
+        window.location.assign(result.url);
+        return;
+      }
+    } catch {}
+    setMessage(paymentStatus);
+  }
+
   async function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
+    if(inFlight.current) return;
+    if(pendingOrder){
+      inFlight.current=true;setBusy(true);
+      try { await confirmCard(pendingOrder); }
+      finally { inFlight.current=false;setBusy(false); }
+      return;
+    }
     const data=new FormData(event.currentTarget);
     const year=String(data.get("year")||"").trim();
     const selectedModel=String(data.get("model")||"").trim();
@@ -54,11 +81,34 @@ export default function SolicitudCodigo(){
     if(!year||!selectedModel||!serial){setMessage(copy.needData);return;}
     if(!email&&!phone){setMessage(copy.needContact);return;}
 
+    const details={serial,vin,email,phone,prioritySms:false,language,detectedBrand:brand,radioFamily:`${year} ${selectedModel}`};
+    if(method==="card"){
+      if(!cardSession) return;
+      inFlight.current=true;setBusy(true);setMessage("");
+      try{
+        const response=await fetch("/api/checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...details,method:"card"})});
+        const result=await response.json();
+        if(!response.ok||!result.orderId){setMessage(copy.errors[result.code]||copy.connection);return;}
+        const outcome=await cardSession.submit(result.orderId);
+        if(outcome.state==="succeeded" && outcome.data?.orderId===result.orderId && outcome.data?.liabilityShift!=="NO"){
+          setPendingOrder(result.orderId);
+          await confirmCard(result.orderId);
+        }else if(outcome.state==="pending"){
+          setPendingOrder(result.orderId);
+          setMessage(paymentStatus);
+        }else{
+          setMessage(spanish?"PayPal no autorizó la tarjeta. Revisa los datos o inténtalo de nuevo.":"PayPal did not authorize the card. Check your details and try again.");
+        }
+      }catch{setMessage(copy.connection);}
+      finally{inFlight.current=false;setBusy(false);}
+      return;
+    }
+
     const paymentWindow=window.open("about:blank","autostereocodes_paypal_checkout");
     if(paymentWindow){paymentWindow.document.title="PayPal";paymentWindow.document.body.innerHTML='<div style="font-family:system-ui;padding:40px;text-align:center"><h2>PayPal…</h2></div>';}
     setBusy(true);setMessage(copy.opening);
     try{
-      const response=await fetch("/api/checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({serial,vin,email,phone,prioritySms:false,language,detectedBrand:brand,radioFamily:`${year} ${selectedModel}`})});
+      const response=await fetch("/api/checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(details)});
       const result=await response.json();
       if(!response.ok||!result.url){if(paymentWindow&&!paymentWindow.closed)paymentWindow.close();setMessage(copy.errors[result?.code]||copy.connection);setBusy(false);return;}
       if(paymentWindow&&!paymentWindow.closed){paymentWindow.location.href=result.url;paymentWindow.focus();setMessage(copy.paypalOpen);setBusy(false);return;}
@@ -87,8 +137,13 @@ export default function SolicitudCodigo(){
           <label className="text-sm font-black">{copy.email}<input name="email" type="email" autoComplete="email" maxLength={254} placeholder="name@email.com" className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-[#d71920]"/></label>
         </div>
         <div className="flex flex-col gap-2 rounded-2xl border border-red-200 bg-red-50 p-5 sm:flex-row sm:items-center sm:justify-between"><div><div className="font-black text-slate-800">{copy.product}</div><div className="mt-1 text-xs font-semibold text-slate-500">{copy.oneTime}</div></div><span className="text-2xl font-black text-[#b4151b]">${PRICE_USD.toFixed(2)} USD</span></div>
+        {cardTestEnabled&&<div className="flex flex-wrap gap-3" aria-label={spanish?"Forma de pago":"Payment method"}>
+          <button type="button" aria-pressed={method==="card"} disabled={busy||Boolean(pendingOrder)} className="rounded-xl border border-slate-300 px-4 py-3 font-bold aria-pressed:bg-slate-900 aria-pressed:text-white" onClick={()=>{setMethod("card");setMessage("");}}>{spanish?"Tarjeta de prueba":"Test card"}</button>
+          <button type="button" aria-pressed={method==="wallet"} disabled={busy||Boolean(pendingOrder)} className="rounded-xl border border-slate-300 px-4 py-3 font-bold aria-pressed:bg-slate-900 aria-pressed:text-white" onClick={()=>{setMethod("wallet");setMessage("");}}>PayPal</button>
+        </div>}
+        {method==="card"&&<PayPalCardTest onSession={setCardSession} spanish={spanish}/>}
         {message&&<div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 font-semibold text-amber-900">{message}</div>}
-        <button disabled={busy} type="submit" className="rounded-xl bg-[#d71920] px-6 py-4 text-lg font-black uppercase text-white transition hover:bg-[#b4151b] disabled:opacity-60">{busy?copy.preparing:copy.pay}</button><p className="text-center text-xs font-medium leading-5 text-slate-500">{copy.paypalNote}</p>
+        <button disabled={busy||(method==="card"&&!cardSession&&!pendingOrder)} type="submit" className="rounded-xl bg-[#d71920] px-6 py-4 text-lg font-black uppercase text-white transition hover:bg-[#b4151b] disabled:opacity-60">{method==="card"?(busy?(spanish?"Verificando…":"Checking…"):pendingOrder?(spanish?"Verificar el mismo pedido":"Check the same order"):(spanish?"Pagar con tarjeta de prueba":"Pay with test card")):busy?copy.preparing:copy.pay}</button>{method==="wallet"&&<p className="text-center text-xs font-medium leading-5 text-slate-500">{copy.paypalNote}</p>}
       </form></div></section>
   </main>;
 }

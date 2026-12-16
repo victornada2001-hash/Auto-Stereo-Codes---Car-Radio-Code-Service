@@ -5,7 +5,7 @@ export function getPayPalBaseUrl() {
   return process.env.PAYPAL_MODE === "live" ? PAYPAL_LIVE_BASE : PAYPAL_SANDBOX_BASE;
 }
 
-export async function getPayPalAccessToken() {
+async function requestToken(body: string) {
   const clientId = process.env.PAYPAL_CLIENT_ID;
   const clientSecret = process.env.PAYPAL_CLIENT_SECRET;
 
@@ -20,7 +20,7 @@ export async function getPayPalAccessToken() {
       Authorization: `Basic ${credentials}`,
       "Content-Type": "application/x-www-form-urlencoded",
     },
-    body: "grant_type=client_credentials",
+    body,
     cache: "no-store",
   });
 
@@ -31,6 +31,14 @@ export async function getPayPalAccessToken() {
   }
 
   return String(result.access_token);
+}
+
+export function getPayPalAccessToken() {
+  return requestToken("grant_type=client_credentials&response_type=token");
+}
+
+export function getPayPalBrowserToken() {
+  return requestToken("grant_type=client_credentials&response_type=client_token&intent=sdk_init");
 }
 
 export async function paypalRequest(path: string, init: RequestInit = {}) {

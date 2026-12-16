@@ -1,12 +1,14 @@
-import { randomUUID } from "crypto";
+import { createHash, randomUUID } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { decryptCheckoutSession } from "@/lib/payment-session";
+import { isCardTestEnabled } from "@/lib/card-test";
+import { decryptCheckoutSession, signPaymentReceipt } from "@/lib/payment-session";
 import { paypalRequest } from "@/lib/paypal";
 import { canonicalHondaAcuraBrand, lookupHondaAcura } from "@/lib/honda-acura-lookup";
 
 export const runtime = "nodejs";
 
-function makeReference() {
+function makeReference(orderId: string, isolatedTest: boolean) {
+  if (isolatedTest) return "ASC-TEST-" + createHash("sha256").update(orderId).digest("hex").slice(0, 16).toUpperCase();
   const date = new Date().toISOString().slice(0, 10).replaceAll("-", "");
   const random = randomUUID().split("-")[0].toUpperCase();
   return `ASC-${date}-${random}`;
@@ -21,10 +23,10 @@ function getPublicSiteUrl(request: NextRequest) {
   return request.nextUrl.origin;
 }
 
-function supabaseConfig() {
-  const url = process.env.SUPABASE_URL;
-  const secretKey = process.env.SUPABASE_SECRET_KEY;
-  const legacyKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+function supabaseConfig(card = false) {
+  const url = card ? process.env.SUPABASE_CARD_TEST_URL : process.env.SUPABASE_URL;
+  const secretKey = card ? process.env.SUPABASE_CARD_TEST_SECRET_KEY : process.env.SUPABASE_SECRET_KEY;
+  const legacyKey = card ? undefined : process.env.SUPABASE_SERVICE_ROLE_KEY;
   const apiKey = secretKey || legacyKey;
   if (!url || !apiKey) throw new Error("SUPABASE_NOT_CONFIGURED");
   const headers: Record<string, string> = { apikey: apiKey, "Content-Type": "application/json" };
@@ -32,14 +34,17 @@ function supabaseConfig() {
   return { url: url.replace(/\/$/, ""), headers };
 }
 
-async function findExistingReference(orderId: string) {
-  const { url, headers } = supabaseConfig();
+async function findExistingReference(orderId: string, card: boolean) {
+  const { url, headers } = supabaseConfig(card);
   const endpoint = new URL(`${url}/rest/v1/code_requests`);
   endpoint.searchParams.set("paypal_order_id", `eq.${orderId}`);
   endpoint.searchParams.set("select", "reference");
   endpoint.searchParams.set("limit", "1");
   const response = await fetch(endpoint, { headers, cache: "no-store" });
-  if (!response.ok) return "";
+  if (!response.ok) {
+    if (card) throw new Error("TEST_DATABASE_UNAVAILABLE");
+    return "";
+  }
   const rows = await response.json();
   return Array.isArray(rows) && rows[0]?.reference ? String(rows[0].reference) : "";
 }
@@ -79,33 +84,57 @@ async function saveAutomaticCode(reference: string, code: string) {
   return true;
 }
 
-function redirectAndClear(request: NextRequest, path: string) {
-  const response = NextResponse.redirect(new URL(path, getPublicSiteUrl(request)));
-  response.cookies.set("asc_paypal_checkout", "", { httpOnly: true, sameSite: "lax", path: "/", maxAge: 0 });
-  return response;
+export function GET(request: NextRequest) {
+  return finish(request, request.nextUrl.searchParams.get("token") || "", false);
 }
 
-export async function GET(request: NextRequest) {
-  const orderId = request.nextUrl.searchParams.get("token") || "";
-  const cookie = request.cookies.get("asc_paypal_checkout")?.value || "";
-  if (!orderId || !cookie) return redirectAndClear(request, "/payment-success?error=session");
+export async function POST(request: NextRequest) {
+  if (!isCardTestEnabled()) return NextResponse.json({ code: "NOT_AVAILABLE" }, { status: 404 });
+  if (request.headers.get("sec-fetch-site") === "cross-site") return NextResponse.json({ code: "INVALID_ORIGIN" }, { status: 403 });
+  const data = await request.json().catch(() => null);
+  return finish(request, typeof data?.orderId === "string" ? data.orderId : "", true);
+}
+
+async function finish(request: NextRequest, orderId: string, card: boolean) {
+  const isolatedTest = card || isCardTestEnabled();
+  const cookieName = card ? "asc_paypal_card_test" : "asc_paypal_checkout";
+  const cookie = request.cookies.get(cookieName)?.value || "";
+  function finishResponse(path: string) {
+    const outcome = new URL(path, "https://example.invalid").searchParams;
+    const reference = outcome.get("reference");
+    if (reference) {
+      if (isolatedTest) path += "&test=1";
+      path += "&proof=" + signPaymentReceipt(reference, isolatedTest);
+    }
+    if (card && !reference) {
+      const code = outcome.get("error") || "payment";
+      // Keep the session so confirmation can be retried for the same order.
+      return NextResponse.json({ code }, { status: code === "session" ? 409 : 502, headers: { "Cache-Control": "no-store" } });
+    }
+    const response = card
+      ? NextResponse.json({ url: path }, { headers: { "Cache-Control": "no-store" } })
+      : NextResponse.redirect(new URL(path, getPublicSiteUrl(request)));
+    response.cookies.set(cookieName, "", { httpOnly: true, sameSite: "lax", path: "/", maxAge: 0 });
+    return response;
+  }
+  if (!/^[A-Za-z0-9]{8,64}$/.test(orderId) || !cookie) return finishResponse("/payment-success?error=session");
 
   let session;
   try {
     session = decryptCheckoutSession(cookie);
   } catch {
-    return redirectAndClear(request, "/payment-success?error=session");
+    return finishResponse("/payment-success?error=session");
   }
 
-  if (session.orderId !== orderId) return redirectAndClear(request, "/payment-success?error=session");
+  if (session.orderId !== orderId || (session.method === "card") !== card) return finishResponse("/payment-success?error=session");
 
   const canonicalBrand = canonicalHondaAcuraBrand(session.detectedBrand);
-  if (!canonicalBrand) return redirectAndClear(request, `/payment-success?error=unsupported&lang=${session.language}`);
+  if (!canonicalBrand) return finishResponse(`/payment-success?error=unsupported&lang=${session.language}`);
   const brand = canonicalBrand === "honda" ? "Honda" : "Acura";
 
   try {
-    const existingReference = await findExistingReference(orderId);
-    if (existingReference) return redirectAndClear(request, `/payment-success?reference=${encodeURIComponent(existingReference)}&lang=${session.language}`);
+    const existingReference = await findExistingReference(orderId, isolatedTest);
+    if (existingReference) return finishResponse(`/payment-success?reference=${encodeURIComponent(existingReference)}&lang=${session.language}`);
 
     let orderData: any;
     const captureResponse = await paypalRequest(`/v2/checkout/orders/${encodeURIComponent(orderId)}/capture`, {
@@ -117,7 +146,7 @@ export async function GET(request: NextRequest) {
 
     if (!captureResponse.ok) {
       const orderResponse = await paypalRequest(`/v2/checkout/orders/${encodeURIComponent(orderId)}`, { method: "GET" });
-      if (!orderResponse.ok) return redirectAndClear(request, `/payment-success?error=payment&lang=${session.language}`);
+      if (!orderResponse.ok) return finishResponse(`/payment-success?error=payment&lang=${session.language}`);
       orderData = await orderResponse.json();
     }
 
@@ -127,12 +156,12 @@ export async function GET(request: NextRequest) {
     const paidCurrency = String(capture?.amount?.currency_code || "").toUpperCase();
 
     if (orderData?.status !== "COMPLETED" || !capture?.id || paidCurrency !== "USD" || !Number.isFinite(paidCents) || paidCents !== expectedCents) {
-      return redirectAndClear(request, `/payment-success?error=payment&lang=${session.language}`);
+      return finishResponse(`/payment-success?error=payment&lang=${session.language}`);
     }
 
-    const reference = makeReference();
+    const reference = makeReference(orderId, isolatedTest);
     const vehicle = splitVehicle(session.radioFamily);
-    const { url, headers } = supabaseConfig();
+    const { url, headers } = supabaseConfig(isolatedTest);
     const insertResponse = await fetch(`${url}/rest/v1/code_requests`, {
       method: "POST",
       headers: { ...headers, Prefer: "return=minimal" },
@@ -161,13 +190,13 @@ export async function GET(request: NextRequest) {
     });
 
     if (!insertResponse.ok) {
-      const duplicateReference = await findExistingReference(orderId);
-      if (duplicateReference) return redirectAndClear(request, `/payment-success?reference=${encodeURIComponent(duplicateReference)}&lang=${session.language}`);
-      console.error("Supabase PayPal insert failed", insertResponse.status, await insertResponse.text());
-      return redirectAndClear(request, `/payment-success?error=save&lang=${session.language}`);
+      const duplicateReference = await findExistingReference(orderId, isolatedTest);
+      if (duplicateReference) return finishResponse(`/payment-success?reference=${encodeURIComponent(duplicateReference)}&lang=${session.language}`);
+      console.error("Supabase PayPal insert failed", insertResponse.status);
+      return finishResponse(`/payment-success?error=save&lang=${session.language}`);
     }
 
-    try {
+    if (!isolatedTest) try {
       const lookup = await lookupHondaAcura({
         brand: canonicalBrand,
         serial: String(session.serial || "").trim(),
@@ -187,9 +216,9 @@ export async function GET(request: NextRequest) {
       console.error("Honda/Acura automatic lookup failed", lookupError instanceof Error ? lookupError.message : "unknown");
     }
 
-    return redirectAndClear(request, `/payment-success?reference=${encodeURIComponent(reference)}&lang=${session.language}`);
+    return finishResponse(`/payment-success?reference=${encodeURIComponent(reference)}&lang=${session.language}`);
   } catch (error) {
     console.error("PayPal capture flow failed", error instanceof Error ? error.message : "unknown");
-    return redirectAndClear(request, `/payment-success?error=payment&lang=${session.language}`);
+    return finishResponse(`/payment-success?error=payment&lang=${session.language}`);
   }
 }

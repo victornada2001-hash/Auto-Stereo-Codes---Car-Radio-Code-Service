@@ -2,6 +2,7 @@ import { randomUUID } from "crypto";
 import { resolve4, resolve6, resolveMx } from "dns/promises";
 import { NextResponse } from "next/server";
 import { encryptCheckoutSession } from "@/lib/payment-session";
+import { isCardTestEnabled } from "@/lib/card-test";
 import { paypalRequest } from "@/lib/paypal";
 import { normalizeLanguage, paypalLocale } from "@/app/languages";
 
@@ -49,6 +50,9 @@ export async function POST(request:Request){
   }
   let body:Record<string,unknown>;
   try{body=await request.json();}catch{return NextResponse.json({code:"INVALID_INPUT"},{status:400});}
+  if(!body||typeof body!=="object"||Array.isArray(body)) return NextResponse.json({code:"INVALID_INPUT"},{status:400});
+  const card = body.method === "card";
+  if(card && !isCardTestEnabled()) return NextResponse.json({code:"NOT_CONFIGURED"},{status:503});
 
   const serial=clean(body.serial,100);
   const vin=clean(body.vin,32).toUpperCase();
@@ -74,7 +78,7 @@ export async function POST(request:Request){
       body:JSON.stringify({
         intent:"CAPTURE",
         purchase_units:[{reference_id:"HONDA_ACURA_STEREO_CODE",description:`${detectedBrand} Radio Unlock Code`,amount:{currency_code:"USD",value:amountUsd}}],
-        payment_source:{paypal:{experience_context:{
+        ...(card ? {} : {payment_source:{paypal:{experience_context:{
           brand_name:"Honda & Acura Radio Codes",
           locale:paypalLocale(language),
           landing_page:"GUEST_CHECKOUT",
@@ -82,18 +86,18 @@ export async function POST(request:Request){
           user_action:"PAY_NOW",
           return_url:`${siteUrl}/api/paypal/capture`,
           cancel_url:`${siteUrl}/solicitar?payment=cancelled`
-        }}},
+        }}}}),
       }),
     });
     const result=await paypalResponse.json();
     const approvalUrl=Array.isArray(result.links)?result.links.find((link:{rel?:string;href?:string})=>link.rel==="payer-action"||link.rel==="approve")?.href:undefined;
-    if(!paypalResponse.ok||!result.id||!approvalUrl){
+    if(!paypalResponse.ok||!result.id||(!card&&!approvalUrl)){
       console.error("PayPal order creation failed",paypalResponse.status,result?.name);
       return NextResponse.json({code:"PAYMENT_ERROR"},{status:502});
     }
-    const session=encryptCheckoutSession({orderId:String(result.id),serial,vin,postalCode:"",phone,email,language,prioritySms,amountUsd,detectedBrand,radioFamily});
-    const response=NextResponse.json({url:approvalUrl},{status:201});
-    response.cookies.set("asc_paypal_checkout",session,{httpOnly:true,secure:siteUrl.startsWith("https://"),sameSite:"lax",path:"/",maxAge:60*30});
+    const session=encryptCheckoutSession({orderId:String(result.id),method:card?"card":"wallet",serial,vin,postalCode:"",phone,email,language,prioritySms,amountUsd,detectedBrand,radioFamily});
+    const response=NextResponse.json(card?{orderId:String(result.id)}:{url:approvalUrl},{status:201});
+    response.cookies.set(card?"asc_paypal_card_test":"asc_paypal_checkout",session,{httpOnly:true,secure:siteUrl.startsWith("https://"),sameSite:"lax",path:"/",maxAge:60*30});
     return response;
   }catch(error){
     console.error("Unable to create PayPal checkout",error instanceof Error?error.message:"unknown");

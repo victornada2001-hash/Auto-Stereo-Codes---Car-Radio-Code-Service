@@ -1,8 +1,9 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from "crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "crypto";
 import type { Language } from "@/app/languages";
 
 export type CheckoutSessionPayload = {
   orderId: string;
+  method?: "wallet" | "card";
   serial: string;
   vin: string;
   postalCode: string;
@@ -37,4 +38,20 @@ export function decryptCheckoutSession(value: string): CheckoutSessionPayload {
   decipher.setAuthTag(Buffer.from(tagText, "base64url"));
   const decrypted = Buffer.concat([decipher.update(Buffer.from(encryptedText, "base64url")), decipher.final()]);
   return JSON.parse(decrypted.toString("utf8")) as CheckoutSessionPayload;
+}
+
+
+export function signPaymentReceipt(reference: string, test: boolean) {
+  return createHmac("sha256", getKey())
+    .update(JSON.stringify(["asc-receipt-v1", reference, test]))
+    .digest("base64url");
+}
+
+export function verifyPaymentReceipt(reference: string, proof: string, test: boolean) {
+  if (!/^ASC-[A-Z0-9-]{8,50}$/.test(reference) || !/^[A-Za-z0-9_-]{43}$/.test(proof)) return false;
+  try {
+    return timingSafeEqual(Buffer.from(proof), Buffer.from(signPaymentReceipt(reference, test)));
+  } catch {
+    return false;
+  }
 }
