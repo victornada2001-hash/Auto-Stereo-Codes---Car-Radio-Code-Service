@@ -5,7 +5,7 @@ let tjsUiLanguage=(localStorage.getItem('tjsdates_ui_language')||navigator.langu
 const tjsI18n={
   es:{
     login:'Iniciar sesión',signup:'Crear cuenta',back:'← Volver',discover:'Descubrir',likes:'Likes',matches:'Matches',alerts:'Alertas',more:'Más',
-    explore:'Explorar',plans:'Planes TJ & SD',double:'Double Date',photos:'Fotos',filters:'Filtros',profile:'Perfil',safety:'Seguridad',privacy:'Privacidad',support:'Soporte',premium:'Premium',admin:'Administración',logout:'Salir',
+    explore:'Explorar',plans:'Planes TJ & SD',double:'Double Date',photos:'Fotos',filters:'Filtros',profile:'Perfil',safety:'Seguridad',privacy:'Privacidad',support:'Soporte',premium:'Pagos próximamente',admin:'Administración',logout:'Salir',
     forYou:'Para ti',localDiscovery:'Descubrimiento local',updateLocation:'📍 Actualizar ubicación',receivedInterest:'Interés recibido',likesYou:'Les gustas',activity:'Actividad',notifications:'Notificaciones',markRead:'Marcar todo leído',
     identity:'Tu identidad',accountPrivacy:'Cuenta y privacidad',supportTitle:'Soporte TJSDATES',securityCenter:'Centro de seguridad',moreOptions:'Más opciones',
     heroBadge:'📍 Tijuana + San Diego · 18+',heroTitle:'Conoce personas cerca de ti.',heroText:'Una experiencia de citas local, segura y moderna. Descubre perfiles, haz match y conversa sin revelar tu ubicación exacta.',
@@ -13,7 +13,7 @@ const tjsI18n={
   },
   en:{
     login:'Log in',signup:'Create account',back:'← Back',discover:'Discover',likes:'Likes',matches:'Matches',alerts:'Alerts',more:'More',
-    explore:'Explore',plans:'TJ & SD Plans',double:'Double Date',photos:'Photos',filters:'Filters',profile:'Profile',safety:'Safety',privacy:'Privacy',support:'Support',premium:'Premium',admin:'Administration',logout:'Log out',
+    explore:'Explore',plans:'TJ & SD Plans',double:'Double Date',photos:'Photos',filters:'Filters',profile:'Profile',safety:'Safety',privacy:'Privacy',support:'Support',premium:'Payments coming soon',admin:'Administration',logout:'Log out',
     forYou:'For you',localDiscovery:'Local discovery',updateLocation:'📍 Update location',receivedInterest:'Received interest',likesYou:'Likes you',activity:'Activity',notifications:'Notifications',markRead:'Mark all read',
     identity:'Your identity',accountPrivacy:'Account & privacy',supportTitle:'TJSDATES Support',securityCenter:'Safety center',moreOptions:'More options',
     heroBadge:'📍 Tijuana + San Diego · 18+',heroTitle:'Meet people near you.',heroText:'A local, safe and modern dating experience. Discover profiles, match and chat without revealing your exact location.',

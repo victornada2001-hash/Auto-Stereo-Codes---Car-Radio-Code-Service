@@ -42,7 +42,7 @@
     let nav=page.querySelector('.p76-price-nav');
     if(!nav){
       nav=document.createElement('div');nav.className='p76-price-nav';
-      nav.innerHTML=`<span class="p76-price-hint">${t76('Desliza para comparar planes','Swipe to compare plans')}</span><button class="btn ghost" type="button" data-dir="-1" aria-label="${t76('Plan anterior','Previous plan')}">‹</button><button class="btn ghost" type="button" data-dir="1" aria-label="${t76('Plan siguiente','Next plan')}">›</button>`;
+      nav.innerHTML=`<span class="p76-price-hint">${t76('Desliza para ver qué viene','Swipe to see what is coming')}</span><button class="btn ghost" type="button" data-dir="-1" aria-label="${t76('Plan anterior','Previous plan')}">‹</button><button class="btn ghost" type="button" data-dir="1" aria-label="${t76('Plan siguiente','Next plan')}">›</button>`;
       grid.insertAdjacentElement('beforebegin',nav);
       nav.querySelectorAll('button').forEach(btn=>btn.onclick=()=>{
         const card=grid.querySelector('.plancard');
@@ -50,7 +50,7 @@
         grid.scrollBy({left:Number(btn.dataset.dir)*step,behavior:'smooth'});
       });
     }else{
-      const hint=nav.querySelector('.p76-price-hint');if(hint)hint.textContent=t76('Desliza para comparar planes','Swipe to compare plans');
+      const hint=nav.querySelector('.p76-price-hint');if(hint)hint.textContent=t76('Desliza para ver qué viene','Swipe to see what is coming');
     }
     [...grid.children].forEach((c,i)=>{c.style.animationDelay=(i*55)+'ms';c.classList.add('p76-enter')});
   }
@@ -75,50 +75,6 @@
   window.addEventListener('pageshow',()=>{p76Banner();p76AnimateVisible();p76DecoratePremium();});
   p76PressFeedback();p76Banner();setTimeout(()=>{p76AnimateVisible();p76DecoratePremium();},120);
   window.__TJSDATES_ROMANTIC_VISUALS_READY=true;
-})();
-
-
-/* Phase 77: pricing by apparent country / VPN exit IP, with a live USD/MXN rate. */
-(function(){
-let country='MX',mxnRate=null,rateUpdated=false;
-const rates=async()=>{
- try{
-  const [loc,fx]=await Promise.all([
-   fetch('https://ipwho.is/',{cache:'no-store'}).then(r=>r.json()),
-   fetch('https://api.frankfurter.dev/v1/latest?base=USD&symbols=MXN',{cache:'no-store'}).then(r=>r.json())
-  ]);
-  if(loc&&loc.success&&loc.country_code)country=loc.country_code.toUpperCase();
-  if(fx&&Number(fx.rates?.MXN)>0){mxnRate=Number(fx.rates.MXN);rateUpdated=true;}
- }catch(e){console.warn('Country or FX unavailable',e);}
- refreshPrices();
-};
-function refreshPrices(){
- const grid=document.getElementById('plansGrid');if(!grid)return;
- const cards=[...grid.querySelectorAll('.plancard')];
- cards.forEach((card,i)=>{
-  const plan=String(card.querySelector('.pill')?.textContent||'').toLowerCase();
-  const amount=plan.includes('platinum')?18:plan.includes('gold')?15:plan.includes('plus')?13:0;
-  const price=card.querySelector('.price');if(!price)return;
-  const usd=country==='US';
-  const label=amount===0?(usd?'Free':'Gratis'):usd?'US$'+amount.toFixed(2):(mxnRate?'$'+(amount*mxnRate).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2})+' MXN':'US$'+amount.toFixed(2));
-  price.innerHTML=label+' <span>/mes</span>';
-  if(!usd&&!mxnRate&&amount)price.title='No se pudo consultar el tipo de cambio; precio base en USD';
-  if(!usd&&mxnRate&&amount)price.title='Conversión orientativa: 1 USD = '+mxnRate.toFixed(4)+' MXN. Cobro final confirmado al pagar.';
- });
-}
-const obs=new MutationObserver(()=>refreshPrices());
-function attach(){
- const el=document.getElementById('plansGrid');
- if(!el||el.dataset.phase77)return;
- el.dataset.phase77='1';
- let pending=false;
- const m=new MutationObserver(()=>{if(pending)return;pending=true;queueMicrotask(()=>{pending=false;refreshPrices()})});
- m.observe(el,{childList:true,subtree:false});
- refreshPrices();
-}
-document.addEventListener('DOMContentLoaded',attach);
-if(document.readyState!=='loading')attach();
-rates();
 })();
 
 
@@ -171,49 +127,6 @@ rates();
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
  window.addEventListener('pageshow',init);
-})();
-
-
-/* Phase 80: add-on catalog, display-only until verified Stripe checkout exists. */
-(function(){
- let country='MX',rate=null;
- const addons=[{title:'1 Boost',usd:5,detail:'30 minutos de visibilidad adicional'},{title:'2 Boosts',usd:7,detail:'60 minutos en total (2 × 30 minutos)'},{title:'1 Like destacado',usd:1,detail:'Un Like destacado por compra'}];
- function mount(){
-  const page=document.getElementById('page-premium');if(!page)return;
-  const card=[...page.querySelectorAll('.card')].find(el=>el.querySelector('h3')?.textContent.trim()==='Compras adicionales');
-  if(!card)return;
-  let grid=document.getElementById('tjsAddonList');
-  if(!grid){
-   card.querySelector('p.note')?.remove();
-   grid=document.createElement('div');grid.id='tjsAddonList';card.appendChild(grid);
-   const note=document.createElement('p');note.id='tjsAddonNote';note.textContent='Los pagos estarán disponibles al conectar y verificar Stripe. No se cobran ni se activan beneficios todavía.';card.appendChild(note);
-  }
-  const fmt=usd=>country==='US'?'US$'+usd.toFixed(2):rate?'$'+(usd*rate).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2})+' MXN':'US$'+usd.toFixed(2);
-  grid.innerHTML='';
-  addons.forEach(item=>{
-   const el=document.createElement('article');el.className='tjs-addon';
-   const title=document.createElement('h4');title.textContent=item.title;
-   const price=document.createElement('div');price.className='tjs-addon-price';price.textContent=fmt(item.usd);
-   const detail=document.createElement('p');detail.textContent=item.detail;
-   const button=document.createElement('button');button.className='btn ghost';button.type='button';button.disabled=true;button.textContent='Compra próximamente';
-   el.append(title,price,detail,button);grid.appendChild(el);
-  });
-  const note=document.getElementById('tjsAddonNote');if(note)note.title=rate?'1 USD = '+rate.toFixed(4)+' MXN · valor orientativo':'El precio base se muestra en USD cuando no hay cotización disponible';
- }
- async function getPricing(){
-  try{
-   const response=await fetch('https://ipwho.is/',{cache:'no-store'});const loc=await response.json();
-   if(loc.success&&loc.country_code)country=loc.country_code.toUpperCase();
-  }catch(e){console.warn('Add-on country lookup unavailable',e);}
-  try{
-   const response=await fetch('https://api.frankfurter.dev/v1/latest?base=USD&symbols=MXN',{cache:'no-store'});
-   const data=await response.json();if(Number(data.rates?.MXN)>0)rate=Number(data.rates.MXN);
-  }catch(e){console.warn('Add-on FX unavailable',e);}
-  mount();
- }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
- getPricing();
- window.addEventListener('pageshow',mount);
 })();
 
 
@@ -274,7 +187,7 @@ function enhanceDeck(){
  const actions=document.querySelector('#page-discover .actions');
  if(actions&&!actions.querySelector('.t93-action')&&!actions.querySelector('.tjs-direct-message')){
   const dm=document.createElement('button');dm.className='round tjs-direct-message';dm.type='button';dm.textContent='➤';dm.setAttribute('aria-label','Mensaje directo');
-  dm.onclick=()=>showModal('<h2>Mensaje directo</h2><p>US$5 por mensaje directo. Disponible próximamente al confirmar el pago seguro con Stripe.</p>');
+  dm.onclick=()=>showModal('<h2>Mensaje directo</h2><p>Próximamente. Por ahora puedes conversar gratis cuando haces match.</p>');
   actions.appendChild(dm);
  }
 }
@@ -329,9 +242,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   document.body.appendChild(picker);
   const originalLoad=loadPhotos;
   loadPhotos=async function(){
+   const userId=session?.user?.id;
+   if(!userId)return;
    await originalLoad();
+   if(session?.user?.id!==userId)return;
    const photos=[...grid.querySelectorAll('.photo')];
-   const {data}=await sb.from('profile_photos').select('id,position').eq('user_id',session.user.id).order('position');
+   const {data}=await sb.from('profile_photos').select('id,position').eq('user_id',userId).order('position');
    photos.forEach((cell,index)=>{
     cell.dataset.photoId=data?.[index]?.id||'';
     cell.draggable=true;
@@ -397,75 +313,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  grid.addEventListener('pointerup',finish);grid.addEventListener('pointercancel',()=>{clearTimeout(timer);if(active)active.style.outline='';active=null;dragging=false;});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready);else ready();
-})();
-
-
-/* Phase 83: 100 clearly identified demo-only profiles; never real accounts. */
-(function(){
- const female=['Samantha','Ashley','Emily','Sofia','Valeria','Camila','Olivia','Isabella','Mia','Chloe','Natalia','Andrea','Victoria','Daniela','Emma','Avery','Abigail','Madison','Natalie','Paola','Hannah','Luna','Alexa','Renata','Gabriela','Brooklyn','Sarah','Jasmine','Elena','Allison','Nicole','Ariana','Mariana','Katherine','Lucia','Brianna','Carolina','Grace','Melissa','Diana'];
- const male=['Daniel','Ethan','Mateo','Sebastian','Noah','Alejandro','Lucas','Diego','Adrian','Oliver','Benjamin','David','Leo','Andres','Javier','Liam','Carlos','Ryan','Emilio','Alex'];
- const jobs=['Diseño gráfico','Enfermería','Marketing','Arquitectura','Fotografía','Ingeniería','Educación','Emprendimiento','Administración','Gastronomía','Tecnología','Bienes raíces','Comercio','Fitness','Arte'];
- const hobbies=['senderismo','cafés','música en vivo','viajes','playa','cine','gimnasio','cocina','fotografía','baile','lectura','mascotas','surf','yoga','conciertos','museos','fútbol','naturaleza','arte','videojuegos'];
- const goals=['Relación seria','Conocer personas','Salir a citas','Amistad','Relación a largo plazo'];
- const zonesSD=['La Jolla','North Park','Chula Vista','Pacific Beach','Downtown','Mission Valley','Hillcrest'];
- const zonesTJ=['Zona Río','Playas de Tijuana','Hipódromo','Otay','Chapultepec','Centro','La Mesa'];
- /* Synthetic illustrated portraits for demo-only profiles. */
- function demoPortrait(i,woman){
-  const backgrounds=['#b8d8e5','#ddbfc4','#e7d4a6','#b7cbb9','#d5c7e9','#b6cce0','#d7bba9','#c5d6cd'];
-  const skin=['#efd2b9','#e5b78f','#b97857','#f1c7a5','#91634d','#d5a078','#f0c9b3','#b58060'];
-  const hair=['#211b23','#523328','#1b1519','#9c6138','#3a261e','#b27b40','#5d3228','#343037'];
-  const clothes=['#222539','#6d4668','#44717a','#965b56','#404c72','#88704f','#5c3557'];
-  const face=skin[(i*7+Math.floor(i/5))%skin.length];
-  const mane=hair[(i*3+Math.floor(i/6))%hair.length];
-  const bg=backgrounds[i%backgrounds.length],shirt=clothes[i%clothes.length];
-  const eyes=i%4===0?'#658ca3':i%5===0?'#779875':'#4c3630';
-  const long=woman&&i%6!==0;
-  const hairBack=long?'<path d="M106 197 Q90 75 242 68 Q401 76 378 285 L342 336 L140 341 Z" fill="'+mane+'"/>':'';
-  const shape=long?'<path d="M122 156 Q119 83 238 79 Q347 80 355 169 Q318 153 287 118 Q228 174 133 162 Z" fill="'+mane+'"/>':'<path d="M126 147 Q116 74 238 76 Q356 73 348 148 Q295 135 279 113 Q206 153 126 147 Z" fill="'+mane+'"/>';
-  const fringe=i%3===0?'<path d="M139 130 Q197 82 280 103 Q235 146 151 157 Z" fill="'+mane+'"/>':'';
-  const beard=!woman&&i%4===0?'<path d="M180 237 Q237 280 296 236 Q285 290 237 293 Q195 289 180 237" fill="'+mane+'" opacity=".45"/>':'';
-  const glasses=i%9===0?'<g fill="none" stroke="#282b34" stroke-width="5"><rect x="159" y="183" width="59" height="36" rx="13"/><rect x="254" y="183" width="59" height="36" rx="13"/><path d="M218 197 Q237 188 254 197"/></g>':'';
-  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="480" height="640" viewBox="0 0 480 640"><defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+bg+'"/><stop offset="1" stop-color="#343047"/></linearGradient></defs><rect width="480" height="640" fill="url(#b)"/><circle cx="408" cy="93" r="83" fill="#ffffff" opacity=".12"/><path d="M-45 640 Q0 413 172 393 Q235 376 307 394 Q477 424 528 640Z" fill="'+shirt+'"/><path d="M202 334 L277 334 L282 413 Q240 461 196 414Z" fill="'+face+'"/>'+hairBack+'<ellipse cx="238" cy="207" rx="'+(i%3===0?108:101)+'" ry="133" fill="'+face+'"/>'+shape+fringe+'<path d="M165 186 Q188 175 211 185 M265 185 Q289 175 311 187" fill="none" stroke="'+mane+'" stroke-width="6" stroke-linecap="round"/><ellipse cx="188" cy="205" rx="12" ry="8" fill="#f5eee9"/><ellipse cx="285" cy="205" rx="12" ry="8" fill="#f5eee9"/><circle cx="190" cy="205" r="6" fill="'+eyes+'"/><circle cx="286" cy="205" r="6" fill="'+eyes+'"/><path d="M239 207 Q231 244 241 245" stroke="#98674d" opacity=".48" stroke-width="4" fill="none"/><path d="M207 276 Q239 '+(i%2===0?289:278)+' 272 275" stroke="#99515b" stroke-width="5" stroke-linecap="round" fill="none"/>'+beard+glasses+'<path d="M193 407 Q240 449 281 407" stroke="#f9dfcd" stroke-opacity=".48" stroke-width="8" fill="none"/></svg>';
-  return 'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg);
- }
-
- const kinds=['woman','man'];
- const demo=Array.from({length:100},(_,i)=>{
-  const woman=i<80,city=(i<45||(i>=80&&i<90))?'San Diego':'Tijuana';
-  const names=woman?female:male;const name=names[i%names.length];const age=22+(i*7%19);
-  const interest=[hobbies[i%hobbies.length],hobbies[(i+6)%hobbies.length],hobbies[(i+11)%hobbies.length]];
-  return {id:'demo-'+String(i+1).padStart(3,'0'),display_name:name,age,city,zone:(city==='San Diego'?zonesSD:zonesTJ)[i%7],gender:woman?'woman':'man',height_cm:woman?154+(i*3%24):166+(i*3%25),occupation:jobs[i%jobs.length],relationship_goal:goals[i%goals.length],interests:interest,common_interests:interest.length,approximate_distance_km:5+(i*3%46),is_verified:false,is_demo:true,photo:demoPortrait(i,woman),bio:'Me gusta '+interest.join(', ')+'. Disfruto conocer lugares nuevos y conectar con personas auténticas.',languages:city==='San Diego'?['English','Español']:['Español','English'],exercise:i%3?'A veces':'Frecuentemente',pets:i%2?'Me gustan los perros':'Me gustan los gatos',wants_children:i%3?'Aún no lo sé':'Quizá en el futuro'};
- });
- window.TJSDATES_DEMO_PROFILES=demo;
- let demoMode=false;
- window.tjsOpenDemoProfiles=function(){
-  if(!session)return;
-  demoMode=true;candidates=demo.slice();candidateIndex=0;renderDeck();
-  const status=document.getElementById('discoverStatus');if(status)status.textContent='Explorando 100 perfiles de demostración. No son usuarios reales.';
- };
- const baseLoad=loadDiscovery,baseRender=renderDeck;
- loadDiscovery=async function(){
-  await baseLoad.apply(this,arguments);
-  if(!session)return;
-  if(!candidates.length){demoMode=true;candidates=demo.slice();candidateIndex=0;renderDeck();}
-  else demoMode=false;
- };
- renderDeck=function(){
-  const result=baseRender.apply(this,arguments);
-  const person=candidates[candidateIndex],card=document.getElementById('currentCard');
-  if(person?.is_demo&&card){
-   const label=document.createElement('span');label.className='tjs-small-demo';label.textContent='Demo';card.appendChild(label);
-   const img=card.querySelector('.heroimg');if(img){img.classList.remove('tjs-demo-avatar');const picture=img.querySelector('img');if(picture)picture.src=person.photo;else{const image=document.createElement('img');image.src=person.photo;image.alt='Retrato ficticio de demostración';img.prepend(image);}}
-   const info=card.querySelector('.info');if(info){const line=document.createElement('p');line.textContent=person.occupation+' · '+person.height_cm+' cm · '+person.interests.join(' · ');info.appendChild(line);}
-  }
-  return result;
- };
- function next(){if(!demoMode||!candidates[candidateIndex]?.is_demo)return false;candidateIndex++;renderDeck();return true;}
- const pass=passCurrent,like=likeCurrent,superlike=superLikeCurrent,undo=undoLast;
- passCurrent=function(){if(next())return;return pass.apply(this,arguments)};
- likeCurrent=function(){if(next()){toast('Interacción de demostración: no se envió ningún Like.');return;}return like.apply(this,arguments)};
- superLikeCurrent=function(){if(next()){toast('Interacción de demostración: no se gastaron Super Likes.');return;}return superlike.apply(this,arguments)};
- undoLast=function(){if(demoMode){candidateIndex=Math.max(0,candidateIndex-1);renderDeck();return;}return undo.apply(this,arguments)};
 })();
 
 
@@ -628,46 +475,6 @@ const previousGo=go;go=function(page){const result=previousGo.apply(this,argumen
 })();
 
 
-/* Phase 88: show demo library explicitly and independently of live profiles. */
-(function(){
- function addControl(){
-  const section=document.getElementById('page-discover');if(!section||document.getElementById('tjsDemoBrowse'))return;
-  const header=section.querySelector('.sectionhead');if(!header)return;
-  const button=document.createElement('button');button.id='tjsDemoBrowse';button.type='button';button.className='btn ghost';button.textContent='Ver 100 demos';
-  button.onclick=()=>window.tjsOpenDemoProfiles?.();
-  header.appendChild(button);
- }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addControl);else addControl();
- window.addEventListener('pageshow',addControl);
-})();
-
-/* Release 91: restore demo discovery when the real candidate deck is empty.
-   Demo profiles are clearly marked, and demo actions never write likes/matches. */
-(function(){
-  const previousLoad=loadDiscovery;
-  let requestSequence=0;
-  loadDiscovery=async function(){
-    const seq=++requestSequence;
-    const result=await previousLoad.apply(this,arguments);
-    if(seq!==requestSequence||!session)return result;
-    if(!candidates.length&&typeof window.tjsOpenDemoProfiles==='function'){
-      window.tjsOpenDemoProfiles();
-      const status=document.getElementById('discoverStatus');
-      if(status)status.textContent='Vista de demostración · 100 perfiles ficticios. No hay perfiles reales disponibles con estos filtros.';
-    }
-    return result;
-  };
-  const previousRender=renderDeck;
-  renderDeck=function(){
-    const current=candidates[candidateIndex];
-    if(!current&&candidates.length===0&&session&&window.TJSDATES_DEMO_PROFILES?.length){
-      window.tjsOpenDemoProfiles?.();
-      return;
-    }
-    return previousRender.apply(this,arguments);
-  };
-})();
-
 /* v93: load the final reference dashboard only after the legacy phases are ready. */
 (function(){
   if(!document.querySelector('script[data-t92]')){
@@ -677,7 +484,7 @@ const previousGo=go;go=function(page){const result=previousGo.apply(this,argumen
     first.onload=()=>{
       if(document.querySelector('script[data-t93]'))return;
       const final=document.createElement('script');
-      final.src='/design-v93.js?release=95';
+      final.src='/design-v93.js?release=99';
       final.dataset.t93='1';
       final.onload=()=>{
         const clean=document.createElement('script');

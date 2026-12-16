@@ -7,7 +7,7 @@ const tjsI18n43={
     pairConnections:'Conexiones en pareja',formDouble:'Forma tu pareja para Double Date',doubleHelp:'Genera un código temporal y compártelo únicamente con la persona que será tu compañero/a. El código vence automáticamente.',generateCode:'Generar código',refreshState:'Actualizar estado',receivedCode:'¿Te enviaron un código?',codePlaceholder:'Código de 8 caracteres',discoverCouples:'Descubrir parejas',fourConnections:'Conexiones de 4',doubleMatches:'Matches Double Date',
     supportRequest:'Nueva solicitud',subject:'Asunto',description:'Descripción',sendRequest:'Enviar solicitud',myRequests:'Mis solicitudes',replySupport:'Responder a soporte...',
     privacy:'Privacidad',securitySession:'Seguridad de sesión',downloadData:'Descargar mis datos',deleteAccount:'Eliminar cuenta',cancelDelete:'Cancelar eliminación',
-    premiumControl:'Más control y visibilidad',freePlan:'Plan Gratis',extraPurchases:'Compras adicionales',
+    premiumControl:'Acceso gratis',freePlan:'Plan Gratis',extraPurchases:'Compras adicionales',
     skipContent:'Saltar al contenido',mainNav:'Navegación principal',mobileNav:'Navegación móvil'
   },
   en:{
@@ -16,7 +16,7 @@ const tjsI18n43={
     pairConnections:'Paired connections',formDouble:'Create your Double Date pair',doubleHelp:'Generate a temporary code and share it only with the person who will be your partner. The code expires automatically.',generateCode:'Generate code',refreshState:'Refresh status',receivedCode:'Did someone send you a code?',codePlaceholder:'8-character code',discoverCouples:'Discover couples',fourConnections:'Connections of 4',doubleMatches:'Double Date matches',
     supportRequest:'New request',subject:'Subject',description:'Description',sendRequest:'Send request',myRequests:'My requests',replySupport:'Reply to support...',
     privacy:'Privacy',securitySession:'Session security',downloadData:'Download my data',deleteAccount:'Delete account',cancelDelete:'Cancel deletion',
-    premiumControl:'More control and visibility',freePlan:'Free plan',extraPurchases:'Additional purchases',
+    premiumControl:'Free access',freePlan:'Free plan',extraPurchases:'Additional purchases',
     skipContent:'Skip to content',mainNav:'Main navigation',mobileNav:'Mobile navigation'
   }
 };

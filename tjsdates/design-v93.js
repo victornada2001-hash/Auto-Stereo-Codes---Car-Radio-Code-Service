@@ -44,7 +44,7 @@
   const menu=document.createElement('nav');menu.className='t93-sidemenu';menu.setAttribute('aria-label','Secciones de TJSDATES');
   const menuItems=[
    ['discover','flame','Descubrir'],['matches','heart','Matches'],['messages','message','Mensajes'],['visits','eye','Visitas'],['likes','heart','Me gustas'],['superlikes','star','Super Likes'],['nearby','pin','Personas cerca'],
-   ['verification','shield','Verificación'],['premium','crown','Membresía Premium'],['settings','gear','Configuración']
+   ['verification','shield','Verificación'],['premium','crown','Pagos próximamente'],['settings','gear','Configuración']
   ];
   menu.innerHTML=menuItems.map(([p,i,label],idx)=>'<button type="button" class="t93-navbtn'+(idx===0?' selected':'')+'" data-t93-page="'+p+'">'+ico(i)+'<span>'+label+'</span></button>').join('')+
     '<div class="t93-region"><div>'+ico('pin')+' <b>Tijuana, MX</b><span>⌄</span></div><small>🇺🇸 Cambiando a San Diego, CA</small></div>';
@@ -53,23 +53,23 @@
   menu.querySelectorAll('[data-t93-page]').forEach(btn=>btn.onclick=()=>{
     const p=btn.dataset.t93Page;
     const route=({messages:'matches',visits:'likes',superlikes:'premium',nearby:'discover',verification:'profile',settings:'profile'})[p]||p;
-    if(p!==route)toast(({visits:'Las visitas estarán disponibles al activarse el seguimiento.',superlikes:'Revisa tus beneficios de Super Likes en Premium.',nearby:'Los perfiles cercanos aparecen en Descubrir.',verification:'Busca Verificar perfil dentro de Mi perfil.',settings:'La configuración está dentro de tu perfil.'})[p]||'');
+    if(p!==route)toast(({visits:'Las visitas estarán disponibles al activarse el seguimiento.',superlikes:'Los Super Likes estarán disponibles próximamente.',nearby:'Los perfiles cercanos aparecen en Descubrir.',verification:'Busca Verificar perfil dentro de Mi perfil.',settings:'La configuración está dentro de tu perfil.'})[p]||'');
     go(route);
   });
   menu.querySelector('.t93-region').onclick=()=>go('filters');
   menu.querySelector('.t93-logout').onclick=()=>logout();
   const sideFooter=$q('.t92-sidefooter',side);sideFooter?.remove();
-  const footer=document.createElement('div');footer.className='t93-sidebar-premium';footer.innerHTML='<div>'+ico('crown')+' <b>¡Haz más con Premium!</b></div><p>Likes, filtros y mayor visibilidad</p><button type="button">Actualizar a Premium</button>';footer.querySelector('button').onclick=()=>go('premium');side.appendChild(footer);
+  const footer=document.createElement('div');footer.className='t93-sidebar-premium';footer.innerHTML='<div>'+ico('crown')+' <b>Acceso gratis</b></div><p>Conoce gente, haz match y conversa sin costo.</p><button type="button">Pagos próximamente</button>';footer.querySelector('button').onclick=()=>go('premium');side.appendChild(footer);
   const head=$q('.t92-heading');
   if(head)head.innerHTML='<h1>Descubre personas <span>cerca de ti</span></h1><p>Conecta con personas reales en Tijuana y San Diego</p>';
-  rail.innerHTML='<section class="t92-panel t92-premium t93-premium"><div class="t93-premium-crown">'+ico('crown')+'</div><h3>'+ico('crown')+' TJSDATES <em>Premium</em></h3><p>Más matches, más visibilidad y acceso a funciones exclusivas.</p><button type="button" data-route="premium">Hazte Premium '+ico('plus')+'</button></section>'+
+  rail.innerHTML='<section class="t92-panel t92-premium t93-premium"><div class="t93-premium-crown">'+ico('crown')+'</div><h3>'+ico('crown')+' TJSDATES <em>Premium</em></h3><p>Los pagos y las membresías estarán disponibles más adelante.</p><button type="button" data-route="premium">Pagos próximamente '+ico('plus')+'</button></section>'+
     '<section class="t92-panel t93-activity"><h3>▥ Tu actividad</h3><div class="t93-stats"><div>'+ico('eye')+'<b id="t93-visits">—</b><small>Visitas</small></div><div>'+ico('heart')+'<b id="t93-likes">—</b><small>Me gustas</small></div><div>'+ico('star')+'<b id="t93-superlikes">—</b><small>Super Likes</small></div></div></section>'+
     '<section class="t92-panel t93-verified"><h3><span class="t93-blue-check">'+ico('check')+'</span> Personas verificadas</h3><p>Conecta con usuarios reales y verificados.</p><p class="t93-verified-empty">Los perfiles verificados aparecerán aquí cuando estén disponibles.</p><button type="button" data-route="profile">Verifica tu perfil</button></section>'+
     '<section class="t92-panel t93-events"><h3>'+ico('calendar')+' Eventos en la zona</h3><p>Conoce gente en eventos y lugares populares de Tijuana y San Diego.</p><button type="button" data-route="plans">Explorar planes '+ico('plus')+'</button></section>';
   rail.querySelectorAll('[data-route]').forEach(b=>b.onclick=()=>go(b.dataset.route));
   const actions=$q('#page-discover .actions');
   if(actions){
-    const actionDefs=[['undo','arrowBack','Volver al perfil anterior'],['pass','x','No me gusta'],['star','star','Super Like'],['like','heart','Me gusta'],['boost','bolt','Boost Premium'],['voice','mic','Ir a mensajes']];
+    const actionDefs=[['undo','arrowBack','Volver al perfil anterior'],['pass','x','No me gusta'],['star','star','Super Like'],['like','heart','Me gusta'],['boost','bolt','Boost próximamente'],['voice','mic','Ir a mensajes']];
     actions.replaceChildren();
     actionDefs.forEach(([cls,key,label])=>{
       const b=document.createElement('button');b.type='button';b.className='round t93-action t93-'+cls;b.setAttribute('aria-label',label);b.title=label;b.innerHTML=ico(key);
@@ -111,73 +111,12 @@
   }
   // Synthetic face collage: independent AI-generated identity in each tile.
   // SFHQ-T2I, MIT license, source: github.com/SelfishGene/SFHQ-T2I-dataset.
-  const base='https://raw.githubusercontent.com/SelfishGene/SFHQ-T2I-dataset/main/figures/';
-  const sources=[
-   {url:base+'textual_search_2_Hair Style x Sex_top_10_matches.jpg',rows:6,cols:10,count:60},
-   {url:base+'textual_search_2_Makeup_top_9_matches.jpg',rows:5,cols:9,count:45},
-   {url:base+'textual_search_2_Facial Hair_top_10_matches.jpg',rows:6,cols:10,count:60}
-  ];
-  const femaleIndices=Array.from({length:60},(_,i)=>[0,i]).concat(Array.from({length:20},(_,i)=>[1,i]));
-  const maleIndices=Array.from({length:20},(_,i)=>[2,i]);
-  // Preview circle portraits are clearly labelled as synthetic examples, not verified members.
-  const miniHost=$q('.t93-verified-empty',rail);
-  if(miniHost){
-    miniHost.textContent='Muestras con IA · no son perfiles verificados';
-    const mini=document.createElement('div');mini.className='t93-mini-portraits';
-    [1,3,7,9].forEach(col=>{
-      const b=document.createElement('span');b.className='t93-mini-portrait';
-      b.style.backgroundImage='url("'+encodeURI(sources[0].url)+'")';
-      b.style.backgroundSize=(sources[0].cols*100)+'% '+(sources[0].rows*100)+'%';
-      b.style.backgroundPosition=(100*col/(sources[0].cols-1))+'% 0%';
-      b.title='Retrato sintético de demostración';mini.appendChild(b);
-    });
-    const add=document.createElement('button');add.type='button';add.className='t93-mini-add';add.title='Ver 100 perfiles de demostración';add.innerHTML=ico('plus');add.onclick=()=>window.tjsOpenDemoProfiles?.();mini.appendChild(add);
-    miniHost.before(mini);
-  }
-  const demos=window.TJSDATES_DEMO_PROFILES;
-  if(Array.isArray(demos))demos.forEach((d,i)=>{
-    const [group,cell]=(i<80?femaleIndices[i]:maleIndices[i-80]);
-    const src=sources[group],row=Math.floor(cell/src.cols),col=cell%src.cols;
-    d.photo='';d.ai_generated=true;d.is_demo=true;d.is_verified=false;
-    d.syntheticSprite={url:src.url,rows:src.rows,cols:src.cols,row,col};
-    d.image_source='SFHQ-T2I';d.is_online=false;
-  });
   const rawRender=renderDeck;
-  let openingDemo=false;
   renderDeck=function(){
-    if(session&&candidates.length===0&&!openingDemo&&window.TJSDATES_DEMO_PROFILES?.length){
-      openingDemo=true;
-      try{window.tjsOpenDemoProfiles?.()}finally{openingDemo=false}
-      return;
-    }
     const result=rawRender.apply(this,arguments);
-    const d=candidates?.[candidateIndex],card=$q('#currentCard');if(!d||!card)return result;
-    const wrap=$q('.heroimg',card);
-    if(d.is_demo&&wrap){
-      card.classList.add('t93-demo-card');
-      wrap.querySelectorAll('img,.t93-portrait').forEach(n=>n.remove());
-      const sprite=d.syntheticSprite;
-      if(sprite){
-        const portrait=document.createElement('div');portrait.className='t93-portrait';
-        portrait.style.backgroundImage='url("'+encodeURI(sprite.url)+'")';
-        portrait.style.backgroundSize=(sprite.cols*100)+'% '+(sprite.rows*100)+'%';
-        portrait.style.backgroundPosition=(sprite.cols===1?'50':100*sprite.col/(sprite.cols-1))+'% '+(sprite.rows===1?'50':100*sprite.row/(sprite.rows-1))+'%';
-        wrap.prepend(portrait);
-      }
-      const info=$q('.info',card);if(info&&!$q('.t93-disclosure',info)){const p=document.createElement('small');p.className='t93-disclosure';p.textContent='Perfil ficticio · Imagen generada con IA';info.append(p)}
-      $q('.t92-online',card)?.replaceChildren(document.createTextNode('Demostración'));
-      $q('.tjs-small-demo',card)?.remove();
-    }
-    const dots=$q('.t92-photo-menu',card);if(dots){dots.textContent='•••';dots.setAttribute('aria-label','Más opciones de perfil')}
-    if(!d.is_demo&&wrap&&!wrap.querySelector('img'))wrap.classList.add('t93-photo-fallback');
+    const card=$q('#currentCard'), wrap=card&&$q('.heroimg',card);
+    if(wrap&&!wrap.querySelector('img'))wrap.classList.add('t93-photo-fallback');
     return result;
-  };
-  const baseLoad=loadDiscovery;
-  loadDiscovery=async function(){
-    try{const out=await baseLoad.apply(this,arguments);
-      if(session&&(!candidates?.length)&&window.TJSDATES_DEMO_PROFILES?.length)window.tjsOpenDemoProfiles?.();
-      return out;
-    }catch(err){console.error('Discovery failed',err);if(session&&window.TJSDATES_DEMO_PROFILES?.length)window.tjsOpenDemoProfiles?.()}
   };
   async function loadOwnAvatar(){
     if(!session?.user?.id||typeof signed!=='function')return;
@@ -215,7 +154,7 @@
   }
   // Avoid a flash of the previous layout: the main application remains hidden until this script completes.
   updateIdentity();
-  setTimeout(()=>{if(session&&window.TJSDATES_DEMO_PROFILES?.length){if(!candidates.length)window.tjsOpenDemoProfiles?.();else if(candidates[candidateIndex]?.is_demo)renderDeck();}updateActivity();loadOwnAvatar()},250);
+  setTimeout(()=>{updateActivity();loadOwnAvatar()},250);
   window.addEventListener('pageshow',()=>{updateIdentity();updateActivity();if(typeof releaseStartupGate==='function')releaseStartupGate()});
   if(typeof releaseStartupGate==='function')releaseStartupGate();
 })();

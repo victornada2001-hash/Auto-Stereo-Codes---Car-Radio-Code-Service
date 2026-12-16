@@ -90,7 +90,7 @@ function showMobileMore(){
     <button class="btn ghost" onclick="closeModal();go('double')">👥 Double Date</button><button class="btn ghost" onclick="closeModal();go('photos')">📷 Fotos</button>
     <button class="btn ghost" onclick="closeModal();go('filters')">⚙️ Filtros</button><button class="btn ghost" onclick="closeModal();go('profile')">👤 Perfil</button>
     <button class="btn ghost" onclick="closeModal();go('safety')">🛡 Seguridad</button><button class="btn ghost" onclick="closeModal();go('privacy')">🔐 Privacidad</button>
-    <button class="btn ghost" onclick="closeModal();go('support')">💁 Soporte</button><button class="btn ghost" onclick="closeModal();go('premium')">✦ Premium</button>${admin}</div></div>`);
+    <button class="btn ghost" onclick="closeModal();go('support')">💁 Soporte</button><button class="btn ghost" onclick="closeModal();go('premium')">✦ Pagos próximamente</button>${admin}</div></div>`);
 }
 
 function injectMobileMoreNav(){

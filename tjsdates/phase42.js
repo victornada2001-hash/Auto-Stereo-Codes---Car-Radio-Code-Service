@@ -8,7 +8,7 @@ const tjsI18n42={
     pronouns:'Pronombres',occupation:'Ocupación',school:'Escuela / universidad',height:'Altura (cm)',saveChanges:'Guardar cambios',saveApprox:'📍 Guardar ubicación aproximada',
     safetyFirst:'Tu seguridad primero',blockReport:'🛡 Bloquear y reportar',blockReportText:'Puedes bloquear o reportar desde cualquier match. Un bloqueo impide contacto y termina el match activo.',privateLocation:'📍 Ubicación privada',privateLocationText:'TJSDATES no muestra coordenadas exactas. Solo usa distancia aproximada para descubrimiento.',recommendations:'🚨 Recomendaciones',recommendationsText:'Primera cita en lugar público, avisa a alguien de confianza y nunca envíes dinero a una persona que acabas de conocer.',adultsOnly:'18+ únicamente',adultsOnlyText:'Los reportes por posible menor de edad se consideran de alta prioridad para moderación.',
     report:'Reportar',block:'Bloquear',unmatch:'Cancelar match',messagePlaceholder:'Escribe un mensaje...',send:'Enviar',refresh:'Actualizar',close:'Cerrar',
-    noMore:'No hay más perfiles con tus filtros actuales.',changeFilters:'Cambiar filtros',verified:'Verificado',commonInterests:'intereses en común'
+    noMore:'Por ahora no hay más perfiles reales con tus filtros. Puedes cambiarlos o volver más tarde.',changeFilters:'Cambiar filtros',verified:'Verificado',commonInterests:'intereses en común'
   },
   en:{
     onboardingBadge:'Initial setup',completeProfile:'Complete your profile',name:'Name',city:'City',gender:'Gender',goal:'Goal',bio:'Bio',meetWho:'Who would you like to meet?',women:'Women',men:'Men',otherGenders:'Other genders',saveContinue:'Save and continue',
@@ -17,7 +17,7 @@ const tjsI18n42={
     pronouns:'Pronouns',occupation:'Occupation',school:'School / university',height:'Height (cm)',saveChanges:'Save changes',saveApprox:'📍 Save approximate location',
     safetyFirst:'Your safety comes first',blockReport:'🛡 Block and report',blockReportText:'You can block or report from any match. Blocking prevents contact and ends an active match.',privateLocation:'📍 Private location',privateLocationText:'TJSDATES never shows exact coordinates. It only uses approximate distance for discovery.',recommendations:'🚨 Recommendations',recommendationsText:'Meet in a public place, tell someone you trust and never send money to someone you just met.',adultsOnly:'18+ only',adultsOnlyText:'Reports involving a possible minor are treated as high priority for moderation.',
     report:'Report',block:'Block',unmatch:'Unmatch',messagePlaceholder:'Write a message...',send:'Send',refresh:'Refresh',close:'Close',
-    noMore:'There are no more profiles with your current filters.',changeFilters:'Change filters',verified:'Verified',commonInterests:'interests in common'
+    noMore:'No more real profiles match your filters right now. Try adjusting them or check back later.',changeFilters:'Change filters',verified:'Verified',commonInterests:'interests in common'
   }
 };
 

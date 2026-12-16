@@ -1,7 +1,7 @@
 function phase18FriendlyError(err){
   const m=(err?.message||String(err||'')).toLowerCase();
-  if(m.includes('daily like limit'))return'Llegaste al límite diario de Likes del plan Gratis.';
-  if(m.includes('highlighted like requires'))return'El Like destacado requiere TJ Gold o Platinum.';
+  if(m.includes('daily like limit'))return'Llegaste al límite diario de Likes.';
+  if(m.includes('highlighted like requires'))return'Los Likes destacados estarán disponibles próximamente.';
   if(m.includes('profile unavailable'))return'Este perfil ya no está disponible.';
   if(m.includes('interaction not allowed'))return'No puedes interactuar con este perfil.';
   if(m.includes('duplicate'))return'Ya habías enviado Like a esta persona.';
