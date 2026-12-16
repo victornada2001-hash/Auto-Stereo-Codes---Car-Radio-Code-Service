@@ -46,7 +46,7 @@ createLike=async function(type='like'){
     if(r.match_created){
       showModal(`<div style="text-align:center"><div style="font-size:72px">💞</div><h2>¡Hicieron Match!</h2><p class="note">${esc(c.display_name||'Esta persona')} también mostró interés en ti.</p><button class="btn primary" onclick="closeModal();go('matches')">Enviar mensaje</button></div>`);
       loadMatches();
-    }else if(Number.isFinite(Number(r.remaining_likes))){
+    }else if(r.remaining_likes!=null&&Number.isFinite(Number(r.remaining_likes))){
       const n=Number(r.remaining_likes);if(n<=5)toast(`Te quedan ${n} Like${n===1?'':'s'} hoy.`);
     }
     animateOut(1);refreshBadges();
